@@ -26,7 +26,7 @@ export default function ArtistDetail() {
   if (loading) {
     return (
       <div className="container">
-        <p style={{ color: '#94a3b8' }}>Loading artist...</p>
+        <p className="muted-text">Loading artist...</p>
       </div>
     );
   }
@@ -34,12 +34,8 @@ export default function ArtistDetail() {
   if (error || !artist) {
     return (
       <div className="container">
-        <p style={{ color: '#f87171' }}>{error || 'Artist not found'}</p>
-        <Link
-          to="/events"
-          className="btn"
-          style={{ marginTop: '12px', display: 'inline-block' }}
-        >
+        <p className="error-text">{error || 'Artist not found'}</p>
+        <Link to="/events" className="btn" style={{ marginTop: '12px' }}>
           Browse Artists
         </Link>
       </div>
@@ -60,16 +56,22 @@ export default function ArtistDetail() {
       </div>
 
       <div className="container">
-        <div className="date-pill">
-          📅 {events.length} Upcoming {events.length === 1 ? 'Show' : 'Shows'}
+        <div className="artist-page-top">
+          <div className="date-pill">
+            <span className="date-pill-dot" />
+            {events.length} Upcoming {events.length === 1 ? 'Show' : 'Shows'}
+          </div>
+          <Link to="/events" className="back-link">
+            ← Browse all artists
+          </Link>
         </div>
 
         <h2 className="section-title">{artist.name} Tour Dates</h2>
 
         {events.length === 0 ? (
-          <p style={{ color: '#94a3b8' }}>
-            No upcoming shows listed for {artist.name} right now.
-          </p>
+          <div className="empty-box">
+            <p>No upcoming shows listed for {artist.name} right now.</p>
+          </div>
         ) : (
           <div className="tour-list">
             {events.map((ev) => {
@@ -103,11 +105,17 @@ export default function ArtistDetail() {
                   </div>
 
                   <div className="tour-info">
-                    <span className="deal-pill">💰 Deals Available</span>
+                    <div className="tour-badges">
+                      <span className="deal-pill">Deals Available</span>
+                      <span className="verified-pill">Official Listing</span>
+                    </div>
                     <h3>{ev.title}</h3>
-                    <p>
+                    <p className="tour-venue-line">
                       {ev.venue?.name} • {ev.venue?.city}
                     </p>
+                    {ev.venue?.address && (
+                      <p className="tour-address-line">{ev.venue.address}</p>
+                    )}
                   </div>
 
                   <div className="tour-action">

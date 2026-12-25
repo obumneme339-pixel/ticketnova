@@ -1,5 +1,4 @@
 :root {
-  /* New TicketNova Theme: Deep Slate + Emerald Teal + Gold Accent */
   --bg-deep: #040d10;
   --navy-deep: #040d10;
   --navy: #071318;
@@ -93,6 +92,36 @@ textarea:focus {
   box-shadow: 0 0 0 3px var(--purple-glow);
 }
 
+.muted-text {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.error-text {
+  color: var(--red);
+  font-size: 14px;
+}
+
+.back-link {
+  color: var(--muted);
+  font-size: 14px;
+  display: inline-block;
+  margin-bottom: 14px;
+  transition: color 0.2s;
+}
+
+.back-link:hover {
+  color: var(--purple-bright);
+}
+
+.empty-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  color: var(--muted);
+}
+
 /* ================= APP SHELL ================= */
 .app-shell {
   min-height: 100vh;
@@ -170,6 +199,8 @@ textarea:focus {
   color: var(--text);
   padding: 10px 18px;
   border-radius: 10px;
+  display: inline-block;
+  text-align: center;
 }
 
 .btn-outline:hover {
@@ -411,7 +442,7 @@ textarea:focus {
   font-size: 20px;
 }
 
-/* ================= ARTIST PAGE (SCREEN 1) ================= */
+/* ================= ARTIST PAGE ================= */
 .artist-banner {
   position: relative;
   height: 340px;
@@ -442,14 +473,33 @@ textarea:focus {
   margin-top: 6px;
 }
 
+.artist-page-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+
 .date-pill {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border: 1px solid var(--border);
   background: var(--card);
-  padding: 9px 17px;
-  border-radius: 10px;
-  margin: 22px 0 18px;
+  padding: 8px 16px;
+  border-radius: 999px;
   font-weight: 600;
+  font-size: 14px;
+}
+
+.date-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--purple-bright);
+  box-shadow: 0 0 8px var(--purple-bright);
 }
 
 .tour-list {
@@ -465,8 +515,8 @@ textarea:focus {
   gap: 20px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 16px 20px;
+  border-radius: 16px;
+  padding: 18px 22px;
   transition: all 0.2s ease;
 }
 
@@ -480,26 +530,27 @@ textarea:focus {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 88px;
+  min-width: 92px;
   border-right: 1px solid var(--border);
   padding-right: 18px;
 }
 
 .tour-day {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 1px;
 }
 
 .tour-month {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--purple-bright);
+  line-height: 1.2;
 }
 
 .tour-year {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--purple-bright);
   font-weight: 600;
 }
@@ -514,15 +565,29 @@ textarea:focus {
   flex: 1;
 }
 
+.tour-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
 .tour-info h3 {
   font-size: 18px;
-  margin: 4px 0;
+  font-weight: 700;
+  margin-bottom: 4px;
   color: #fff;
 }
 
-.tour-info p {
-  color: var(--muted);
+.tour-venue-line {
+  color: var(--text-soft);
   font-size: 14px;
+}
+
+.tour-address-line {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 2px;
 }
 
 .tour-action {
@@ -535,77 +600,50 @@ textarea:focus {
 
 .deal-pill {
   display: inline-block;
-  background: rgba(56, 189, 248, 0.15);
-  color: var(--blue);
-  font-size: 12px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  font-size: 11.5px;
   padding: 3px 10px;
   border-radius: 999px;
   font-weight: 600;
+  border: 1px solid rgba(56, 189, 248, 0.25);
 }
 
-/* ================= EVENT DETAIL + ARENA MAP (SCREEN 2) ================= */
-.detail-layout {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 30px;
-  margin-top: 18px;
+.verified-pill {
+  display: inline-block;
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  border: 1px solid rgba(34, 197, 94, 0.25);
 }
 
-.detail-img {
-  width: 100%;
-  height: 330px;
-  object-fit: cover;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-}
-
-.ticket-panel {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 22px;
-  height: fit-content;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
-}
-
-.ticket-tier {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.ticket-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 16px;
-  font-size: 18px;
-  font-weight: 700;
-}
-
+/* ================= EVENT DETAIL & ARENA MAP ================= */
 .event-top-header h1 {
   font-size: 28px;
   font-weight: 800;
 }
 
-.event-top-header p {
+.event-subline {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
   margin-top: 4px;
 }
 
+.event-date-row {
+  margin-top: 10px;
+}
+
 .show-count-pill {
-  margin-top: 12px;
   display: inline-block;
   background: var(--card);
   border: 1px solid var(--border);
-  padding: 10px 15px;
+  padding: 8px 15px;
   border-radius: 10px;
   font-size: 14px;
+  color: var(--text-soft);
 }
 
 .filter-row {
@@ -616,80 +654,152 @@ textarea:focus {
 }
 
 .fans-bar {
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: #93c5fd;
   padding: 10px 16px;
   border-radius: 10px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13.5px;
   margin-bottom: 20px;
 }
 
+/* Professional Arena Map */
 .arena-map {
-  background: #f1f5f9;
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
   color: #0f172a;
   border-radius: 18px;
-  padding: 26px;
+  padding: 24px 18px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  margin-bottom: 26px;
+  margin-bottom: 24px;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   overflow-x: auto;
-  box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
 .arena-stage {
   background: #071318;
   color: #fff;
-  padding: 10px 38px;
+  padding: 9px 46px;
   border-radius: 999px;
   font-weight: 800;
-  letter-spacing: 1.2px;
-  font-size: 13px;
+  letter-spacing: 2px;
+  font-size: 12px;
+  box-shadow: 0 4px 12px rgba(7, 19, 24, 0.3);
 }
 
-.arena-floor {
+.arena-floor-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.arena-floor-pit {
   background: linear-gradient(135deg, #fda4af, #fb7185);
   color: #881337;
-  padding: 18px 52px;
+  padding: 12px 34px;
   border-radius: 10px;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 12px;
+  letter-spacing: 0.6px;
 }
 
-.arena-bowl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.arena-floor-side {
+  background: #e2e8f0;
+  color: #475569;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.arena-bowl-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(58px, 1fr));
+  gap: 9px;
+  max-width: 520px;
+  width: 100%;
   justify-content: center;
-  max-width: 740px;
 }
 
 .arena-zone {
-  width: 56px;
   height: 44px;
-  border-radius: 7px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
   font-weight: 800;
-  border: 2px solid #cbd5e1;
+  border: 1.5px solid rgba(15, 23, 42, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
-.arena-zone.upper { background: #7dd3fc; color: #0c4a6e; }
-.arena-zone.premium { background: #f9a8d4; color: #831843; }
-.arena-zone.vip { background: #c084fc; color: #3b0764; }
-.arena-zone.standard { background: #60a5fa; color: #1e3a8a; }
-.arena-zone.meetgreet { background: #fbbf24; color: #78350f; }
-.arena-zone.highlighted {
-  background: #2dd4bf;
-  color: #134e4a;
-  border-color: #0f766e;
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.35);
+.arena-zone.upper {
+  background: #bae6fd;
+  color: #0c4a6e;
 }
+
+.arena-zone.premium {
+  background: #fbcfe8;
+  color: #831843;
+}
+
+.arena-zone.vip {
+  background: #ddd6fe;
+  color: #3b0764;
+}
+
+.arena-zone.standard {
+  background: #bfdbfe;
+  color: #1e3a8a;
+}
+
+.arena-zone.meetgreet {
+  background: #fde68a;
+  color: #78350f;
+  grid-column: span 2;
+}
+
+.arena-zone.highlighted {
+  background: #14b8a6;
+  color: #fff;
+  border: 2px solid #0f766e;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.35);
+}
+
+.arena-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: #475569;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.arena-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.dot-standard { background: #bfdbfe; border: 1px solid #60a5fa; }
+.dot-premium { background: #fbcfe8; border: 1px solid #f472b6; }
+.dot-vip { background: #ddd6fe; border: 1px solid #a78bfa; }
+.dot-meet { background: #fde68a; border: 1px solid #f59e0b; }
+.dot-selected { background: #14b8a6; border: 1px solid #0f766e; }
 
 .listings-header {
   display: flex;
@@ -700,6 +810,12 @@ textarea:focus {
 
 .listings-header h2 {
   font-size: 20px;
+  font-weight: 700;
+}
+
+.listings-sort {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .listing-list {
@@ -716,16 +832,17 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   border: 2px solid transparent;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   transition: all 0.2s ease;
+  cursor: pointer;
 }
 
 .listing-card:hover {
   border-color: var(--purple);
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(20, 184, 166, 0.25);
+  box-shadow: 0 8px 20px rgba(20, 184, 166, 0.22);
 }
 
 .listing-left {
@@ -740,23 +857,23 @@ textarea:focus {
   color: #0f172a;
 }
 
-.listing-left p {
+.listing-row-meta {
   font-size: 13px;
   color: #475569;
   margin: 2px 0;
 }
 
 .mini-map {
-  width: 58px;
-  height: 58px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: #e2e8f0;
+  background: #f1f5f9;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
   color: #334155;
-  border: 3px solid #94a3b8;
+  border: 2px solid #cbd5e1;
   flex-shrink: 0;
 }
 
@@ -774,17 +891,26 @@ textarea:focus {
 .score-badge {
   background: #16a34a;
   color: #fff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   padding: 3px 9px;
   border-radius: 6px;
+  display: inline-block;
 }
 
 .fees-label {
   display: block;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #64748b;
   margin-top: 4px;
+}
+
+.listing-price-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 2px;
 }
 
 .listing-price {
@@ -798,16 +924,29 @@ textarea:focus {
   color: #64748b;
 }
 
-/* ================= CHECKOUT (SCREEN 3) ================= */
+/* ================= CHECKOUT ================= */
 .checkout-map-box {
-  background: #f8fafc;
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+  color: #0f172a;
   border-radius: 16px;
   padding: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 16px 0;
-  box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.08);
+  margin: 14px 0 20px;
+  border: 1px solid #cbd5e1;
+}
+
+.checkout-map-box .arena-bowl-grid {
+  grid-template-columns: repeat(3, minmax(56px, 1fr));
+  max-width: 360px;
+}
+
+.map-caption {
+  font-size: 12.5px;
+  color: #475569;
+  font-weight: 600;
+  margin-top: 8px;
 }
 
 .checkout-summary {
@@ -815,18 +954,44 @@ textarea:focus {
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin: 20px 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
 }
 
 .checkout-summary h1 {
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 800;
   margin: 4px 0;
 }
 
-.checkout-summary p {
+.checkout-row-meta {
   color: var(--muted);
   font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.section-availability {
+  display: inline-block;
+  background: rgba(20, 184, 166, 0.14);
+  color: var(--purple-bright);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.checkout-price-box {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.fees-sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
 }
 
 .checkout-price {
@@ -853,6 +1018,7 @@ textarea:focus {
 .value-box h3 {
   color: #4ade80;
   margin-bottom: 6px;
+  font-size: 16px;
 }
 
 .value-box p {
@@ -860,9 +1026,27 @@ textarea:focus {
   font-size: 14px;
 }
 
+.info-card-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
 .checkout-info-block {
-  border-top: 1px solid var(--border);
-  padding: 14px 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.info-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
 }
 
 .checkout-info-block h3 {
@@ -892,7 +1076,7 @@ textarea:focus {
   flex: 1.5;
   background: linear-gradient(135deg, #f59e0b, #d97706);
   color: #fff;
-  padding: 14px;
+  padding: 14px 20px;
   border-radius: 10px;
   font-size: 16px;
   font-weight: 800;
@@ -908,32 +1092,176 @@ textarea:focus {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 24px;
-  margin-top: 20px;
+  padding: 22px;
+  margin-top: 18px;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .email-checkout-box h2 {
   font-size: 20px;
-  margin-bottom: 10px;
+}
+
+.field-label {
+  font-size: 13px;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.email-step-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.email-step-actions button {
+  flex: 1;
+}
+
+.order-summary-table {
+  background: var(--navy-light);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.summary-row strong {
+  color: var(--text);
+  text-align: right;
+  font-weight: 600;
+}
+
+.summary-total {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.summary-total strong {
+  color: var(--purple-bright);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Professional Receipt Card */
+.receipt-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px;
+  margin-top: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.receipt-header h2 {
+  font-size: 22px;
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+
+.booking-id-box {
+  background: var(--navy-light);
+  border: 1px solid var(--purple);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.booking-id-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--purple-bright);
+  letter-spacing: 0.5px;
+  word-break: break-all;
+}
+
+.copy-btn {
+  background: rgba(20, 184, 166, 0.16);
+  border: 1px solid var(--purple);
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.copy-btn:hover {
+  background: var(--purple);
 }
 
 .support-message {
-  background: rgba(20, 184, 166, 0.14);
-  border: 1px solid var(--purple);
-  border-radius: 12px;
-  padding: 16px;
-  margin-top: 14px;
+  background: rgba(20, 184, 166, 0.1);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  border-radius: 14px;
+  padding: 18px;
 }
 
 .support-message h3 {
   color: var(--purple-bright);
   margin-bottom: 8px;
+  font-size: 17px;
 }
 
 .support-message p {
   font-size: 14px;
-  margin-bottom: 8px;
+  color: var(--text-soft);
+  margin-bottom: 10px;
+}
+
+.support-contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.support-contact-item {
+  background: rgba(7, 19, 24, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.support-contact-item strong {
+  font-size: 13.5px;
+  color: #fff;
+  word-break: break-word;
+}
+
+.support-note {
+  font-size: 12.5px !important;
+  color: var(--muted) !important;
+  margin-bottom: 0 !important;
+}
+
+.receipt-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 /* ================= MY BOOKINGS ================= */
@@ -948,10 +1276,11 @@ textarea:focus {
 .status-badge {
   padding: 5px 12px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   height: fit-content;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.5px;
+  display: inline-block;
 }
 
 .status-pending {
@@ -1192,23 +1521,41 @@ textarea:focus {
   .detail-layout {
     grid-template-columns: 1fr;
   }
+
+  .info-card-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 700px) {
   .tour-row {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 14px;
   }
+
   .tour-date {
     flex-direction: row;
+    justify-content: flex-start;
     gap: 10px;
     border-right: none;
     border-bottom: 1px solid var(--border);
     padding: 0 0 10px;
     width: 100%;
+    align-items: baseline;
   }
+
+  .tour-time {
+    margin-top: 0;
+    margin-left: auto;
+  }
+
   .tour-action {
-    align-items: flex-start;
+    align-items: stretch;
+  }
+
+  .tour-action .btn {
+    width: 100%;
   }
 }
 
@@ -1225,14 +1572,66 @@ textarea:focus {
   .hero-search {
     flex-direction: column;
   }
+
   .checkout-bottom {
     flex-direction: column;
   }
-  .listing-card {
+
+  .checkout-summary {
     flex-direction: column;
+  }
+
+  .checkout-price-box {
+    text-align: left;
+  }
+
+  .support-contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Mobile listing card keeps price nicely aligned on the right */
+  .listing-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 12px 14px;
+    padding: 16px;
+  }
+
+  .listing-left {
+    grid-column: 1 / -1;
     align-items: flex-start;
   }
+
   .listing-right {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     text-align: left;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 10px;
+    gap: 8px;
+  }
+
+  .listing-right .fees-label {
+    display: none;
+  }
+
+  .listing-price-line {
+    margin-top: 0;
+  }
+
+  .listing-price {
+    font-size: 19px;
+  }
+
+  .arena-bowl-grid {
+    grid-template-columns: repeat(4, minmax(50px, 1fr));
+    gap: 7px;
+  }
+
+  .arena-zone {
+    height: 40px;
+    font-size: 11px;
   }
 }

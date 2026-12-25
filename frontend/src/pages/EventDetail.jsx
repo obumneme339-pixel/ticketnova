@@ -14,24 +14,31 @@ export default function EventDetail() {
 
   useEffect(() => {
     setLoading(true);
-    api.get(`/events/${id}`)
+    api
+      .get(`/events/${id}`)
       .then((res) => {
         setEvent(res.data.event);
         setTickets(res.data.tickets || []);
       })
-      .catch((err) => setError(err.response?.data?.message || 'Could not load event'))
+      .catch((err) =>
+        setError(err.response?.data?.message || 'Could not load event')
+      )
       .finally(() => setLoading(false));
   }, [id]);
 
   if (loading) {
-    return <div className="container"><p style={{ color: '#94a3b8' }}>Loading event...</p></div>;
+    return (
+      <div className="container">
+        <p className="muted-text">Loading event...</p>
+      </div>
+    );
   }
 
   if (!event) {
     return (
       <div className="container">
-        <p style={{ color: '#f87171' }}>{error || 'Event not found'}</p>
-        <Link to="/events" className="btn" style={{ display: 'inline-block', marginTop: '12px' }}>
+        <p className="error-text">{error || 'Event not found'}</p>
+        <Link to="/events" className="btn" style={{ marginTop: '12px' }}>
           Back to Events
         </Link>
       </div>
@@ -56,19 +63,25 @@ export default function EventDetail() {
 
   return (
     <div className="container">
-      <Link to={`/artists/${event.artist?.slug || ''}`} style={{ color: '#94a3b8', fontSize: '14px' }}>
+      <Link
+        to={`/artists/${event.artist?.slug || ''}`}
+        className="back-link"
+      >
         ← Back to {event.artist?.name || 'Artist'}
       </Link>
 
-      {/* Event Header (Screen 2 top) */}
       <div className="event-top-header">
         <h1>{event.artist?.name || event.title}</h1>
-        <p>{event.venue?.name} • {event.venue?.city}</p>
-        <p>{formattedDate}</p>
-        <div className="show-count-pill">📅 {formattedDate} • 1 of 1 Shows</div>
+        <p className="event-subline">
+          {event.venue?.name} • {event.venue?.city}
+        </p>
+        <div className="event-date-row">
+          <span className="show-count-pill">
+            {formattedDate} • Official Resale
+          </span>
+        </div>
       </div>
 
-      {/* Filter Row */}
       <div className="filter-row">
         <button
           className={`cat-btn ${selectedTier === 'all' ? 'active' : ''}`}
@@ -80,70 +93,105 @@ export default function EventDetail() {
           className={`cat-btn ${selectedTier === 'standard' ? 'active' : ''}`}
           onClick={() => setSelectedTier('standard')}
         >
-          Standard ($500)
+          Standard
         </button>
         <button
           className={`cat-btn ${selectedTier === 'premium' ? 'active' : ''}`}
           onClick={() => setSelectedTier('premium')}
         >
-          Premium ($1,000)
+          Premium
         </button>
         <button
           className={`cat-btn ${selectedTier === 'vip' ? 'active' : ''}`}
           onClick={() => setSelectedTier('vip')}
         >
-          VIP ($3,200)
+          VIP
         </button>
         {hasMeetGreet && (
           <button
-            className={`cat-btn ${selectedTier === 'meet_greet' ? 'active' : ''}`}
+            className={`cat-btn ${
+              selectedTier === 'meet_greet' ? 'active' : ''
+            }`}
             onClick={() => setSelectedTier('meet_greet')}
           >
-            Meet & Greet ($6,200)
+            Meet & Greet
           </button>
         )}
       </div>
 
       <div className="fans-bar">
-        👁 Fans shopping for these tickets right now
+        Fans are actively shopping for these tickets — prices update with demand.
       </div>
 
-      {/* Arena Section Map (Screen 2 map) */}
+      {/* Professional Arena Map */}
       <div className="arena-map">
         <div className="arena-stage">STAGE</div>
-        <div className="arena-floor">FLOOR • VIP</div>
 
-        <div className="arena-bowl">
+        <div className="arena-floor-row">
+          <div className="arena-floor-pit">FLOOR • VIP PIT</div>
+          <div className="arena-floor-side">MIX DESK</div>
+        </div>
+
+        <div className="arena-bowl-grid">
           <div className="arena-zone upper">201</div>
           <div className="arena-zone upper">202</div>
-          <div className="arena-zone premium">105</div>
-          <div className="arena-zone premium">106</div>
-          <div className="arena-zone vip">VIP</div>
-          <div className="arena-zone premium">107</div>
-          <div className="arena-zone premium">108</div>
           <div className="arena-zone upper">203</div>
           <div className="arena-zone upper">204</div>
-          <div className="arena-zone standard">213</div>
+
+          <div className="arena-zone premium">105</div>
+          <div className="arena-zone premium">106</div>
+          <div className="arena-zone premium">107</div>
+          <div className="arena-zone premium">108</div>
+
+          <div className="arena-zone upper">205</div>
+          <div className="arena-zone upper">206</div>
+          <div className="arena-zone upper">207</div>
+          <div className="arena-zone upper">208</div>
+
+          <div className="arena-zone vip">VIP 1</div>
+          <div className="arena-zone standard highlighted">213</div>
           <div className="arena-zone standard">214</div>
-          {hasMeetGreet && <div className="arena-zone meetgreet">M&G</div>}
+          <div className="arena-zone standard">215</div>
+
+          <div className="arena-zone upper">209</div>
+          <div className="arena-zone upper">210</div>
+          <div className="arena-zone upper">211</div>
+          <div className="arena-zone upper">212</div>
+
+          {hasMeetGreet && (
+            <div className="arena-zone meetgreet">MEET & GREET</div>
+          )}
+        </div>
+
+        <div className="arena-legend">
+          <span>
+            <i className="legend-dot dot-standard" /> Standard
+          </span>
+          <span>
+            <i className="legend-dot dot-premium" /> Premium
+          </span>
+          <span>
+            <i className="legend-dot dot-vip" /> VIP
+          </span>
+          {hasMeetGreet && (
+            <span>
+              <i className="legend-dot dot-meet" /> Meet & Greet
+            </span>
+          )}
+          <span>
+            <i className="legend-dot dot-selected" /> Selected Section
+          </span>
         </div>
       </div>
 
-      {/* Listings Header */}
       <div className="listings-header">
-        <h2>{filteredTickets.length} listings</h2>
-        <span>Lowest Price</span>
+        <h2>{filteredTickets.length} listings available</h2>
+        <span className="listings-sort">Lowest Price</span>
       </div>
 
-      {/* Listings (Screen 2 list) */}
       <div className="listing-list">
         {filteredTickets.map((t, idx) => {
           const available = t.quantity - t.sold;
-          const label =
-            t.tier === 'meet_greet'
-              ? 'Meet & Greet'
-              : t.tier.charAt(0).toUpperCase() + t.tier.slice(1);
-
           const sectionName =
             t.tier === 'vip'
               ? 'Floor VIP'
@@ -163,14 +211,17 @@ export default function EventDetail() {
               : 'Row 22';
 
           const score =
-            t.tier === 'vip' ? '9.4 Excellent' : t.tier === 'premium' ? '8.8 Great' : '8.2 Great';
+            t.tier === 'vip'
+              ? '9.4 Excellent'
+              : t.tier === 'premium'
+              ? '8.8 Great'
+              : '8.2 Great';
 
           return (
             <div
               key={t._id}
               className="listing-card"
               onClick={() => navigate(`/checkout/${t._id}`)}
-              style={{ cursor: 'pointer' }}
             >
               <div className="listing-left">
                 <div className="mini-map">
@@ -178,20 +229,27 @@ export default function EventDetail() {
                 </div>
                 <div>
                   <h3>{sectionName}</h3>
-                  <p>
-                    {rowName} | {available} tickets available
+                  <p className="listing-row-meta">
+                    {rowName} • {available}{' '}
+                    {available === 1 ? 'ticket' : 'tickets'} available
                   </p>
                   <span className="lowest-label">
-                    {idx === 0 ? 'Lowest Price in Section' : 'Verified Resale'}
+                    {idx === 0
+                      ? 'Lowest Price in Section'
+                      : 'Verified Resale • Instant Delivery'}
                   </span>
                 </div>
               </div>
 
               <div className="listing-right">
                 <span className="score-badge">{score}</span>
-                <span className="fees-label">Fees Incl.</span>
-                <strong className="listing-price">${t.price.toLocaleString()}</strong>
-                <span className="ea-label">ea</span>
+                <span className="fees-label">Fees Included</span>
+                <div className="listing-price-line">
+                  <strong className="listing-price">
+                    ${t.price.toLocaleString()}
+                  </strong>
+                  <span className="ea-label">ea</span>
+                </div>
               </div>
             </div>
           );
