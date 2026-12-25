@@ -1,0 +1,3 @@
+PORT=5000
+MONGO_URI=mongodb://enehsomto778_db_user:SOMTO82231@ac-wmzgpoi-shard-00-00.kmnhoyd.mongodb.net:27017,ac-wmzgpoi-shard-00-01.kmnhoyd.mongodb.net:27017,ac-wmzgpoi-shard-00-02.kmnhoyd.mongodb.net:27017/ticketnova?ssl=true&replicaSet=atlas-oo018h-shard-0&authSource=admin
+JAMBASE_API_KEY=jbd_trial_9U68YESG5xhX_XkRsAlYmeoTMz4Ju34mgX7FTlPZEuHl1

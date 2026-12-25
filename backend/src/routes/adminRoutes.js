@@ -1,0 +1,233 @@
+const express = require('express');
+const router = express.Router();
+
+const User = require('../models/User');
+const Seller = require('../models/Seller');
+const Event = require('../models/Event');
+const Booking = require('../models/Booking');
+const Artist = require('../models/Artist');
+const Ticket = require('../models/Ticket');
+const Order = require('../models/Order');
+const TourDatePool = require('../models/TourDatePool');
+const {
+  cleanupPastEvents,
+  replenishAllArtists,
+} = require('../services/tourReplenishService');
+
+const { protect, adminOnly } = require('../middleware/auth');
+
+router.use(protect, adminOnly);
+
+// GET /api/admin/stats
+router.get('/stats', async (req, res) => {
+  try {
+    const [users, events, artists, bookings, sellers] = await Promise.all([
+      User.countDocuments(),
+      Event.countDocuments(),
+      Artist.countDocuments(),
+      Booking.countDocuments(),
+      Seller.countDocuments(),
+    ]);
+    res.json({ users, events, artists, bookings, sellers });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/admin/users
+router.get('/users', async (req, res) => {
+  try {
+    const users = await User.find().select('-password').sort({ createdAt: -1 });
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// PUT /api/admin/users/:id/role
+router.put('/users/:id/role', async (req, res) => {
+  try {
+    const { role } = req.body;
+    if (!['customer', 'seller', 'admin'].includes(role)) {
+      return res.status(400).json({ message: 'Invalid role' });
+    }
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { role },
+      { new: true }
+    ).select('-password');
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/admin/sellers
+router.get('/sellers', async (req, res) => {
+  try {
+    const sellers = await Seller.find().populate('user', 'name email');
+    res.json(sellers);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// PUT /api/admin/sellers/:id/approve
+router.put('/sellers/:id/approve', async (req, res) => {
+  try {
+    const seller = await Seller.findByIdAndUpdate(
+      req.params.id,
+      { approved: true },
+      { new: true }
+    );
+    if (!seller) return res.status(404).json({ message: 'Seller not found' });
+    res.json(seller);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/admin/bookings
+router.get('/bookings', async (req, res) => {
+  try {
+    const bookings = await Booking.find()
+      .populate('user', 'name email')
+      .populate('event', 'title date venue')
+      .sort({ createdAt: -1 });
+    res.json(bookings);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// PUT /api/admin/bookings/:id/confirm
+router.put('/bookings/:id/confirm', async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found' });
+    }
+
+    if (booking.status === 'confirmed') {
+      return res.json({ message: 'Booking already confirmed', booking });
+    }
+
+    if (booking.status === 'cancelled') {
+      return res.status(400).json({
+        message: 'Cannot confirm a cancelled booking',
+      });
+    }
+
+    for (const item of booking.items) {
+      const ticket = await Ticket.findById(item.ticket);
+      if (!ticket) continue;
+
+      const available = ticket.quantity - ticket.sold;
+      if (available < item.quantity) {
+        return res.status(400).json({
+          message: `Not enough tickets available for ${ticket.sold ? ticket.tier : ticket.tier}`,
+        });
+      }
+    }
+
+    for (const item of booking.items) {
+      const ticket = await Ticket.findById(item.ticket);
+      if (!ticket) continue;
+
+      ticket.sold += item.quantity;
+      await ticket.save();
+    }
+
+    booking.status = 'confirmed';
+    booking.paymentVerified = true;
+    await booking.save();
+
+    await Order.findOneAndUpdate(
+      { booking: booking._id },
+      { status: 'paid' }
+    );
+
+    res.json({
+      message: 'Booking confirmed and payment verified',
+      booking,
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ================= TOUR DATE POOL MANAGEMENT =================
+
+// GET /api/admin/pool
+router.get('/pool', async (req, res) => {
+  try {
+    const pool = await TourDatePool.find()
+      .populate('artist', 'name slug')
+      .sort({ date: 1 });
+    res.json(pool);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST /api/admin/pool
+router.post('/pool', async (req, res) => {
+  try {
+    const { artist, date, title, venueName, city, address, imageUrl } = req.body;
+
+    if (!artist || !date || !title || !venueName || !city) {
+      return res.status(400).json({
+        message: 'Artist, date, title, venue name, and city are required',
+      });
+    }
+
+    const poolItem = await TourDatePool.create({
+      artist,
+      date: new Date(date),
+      title,
+      venueName,
+      city,
+      address: address || '',
+      imageUrl: imageUrl || '',
+      promoted: false,
+    });
+
+    res.status(201).json(poolItem);
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(400).json({
+        message: 'This artist already has a pool date at that exact time',
+      });
+    }
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// DELETE /api/admin/pool/:id
+router.delete('/pool/:id', async (req, res) => {
+  try {
+    await TourDatePool.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Pool date deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST /api/admin/replenish
+router.post('/replenish', async (req, res) => {
+  try {
+    const removed = await cleanupPastEvents();
+    await replenishAllArtists(5);
+    res.json({
+      message: `Replenish complete. Removed ${removed} past event(s) and ensured 5 upcoming shows per artist.`,
+      removed,
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+module.exports = router;
