@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AuthModal from '../components/AuthModal';
 
-// Change these two lines when your real support email & WhatsApp are ready
+// Replace these two values later when your support email & WhatsApp are ready
 const SUPPORT_EMAIL = 'support@ticketnova.com';
 const SUPPORT_WHATSAPP = '+1 (800) 555-0199';
 
 export default function Checkout() {
   const { ticketId } = useParams();
+  const [searchParams] = useSearchParams();
+  const qtyFromUrl = Number(searchParams.get('qty')) || 1;
   const { user } = useAuth();
 
   const [ticket, setTicket] = useState(null);
   const [event, setEvent] = useState(null);
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(qtyFromUrl);
   const [email, setEmail] = useState(user?.email || '');
   const [step, setStep] = useState('detail'); // detail -> email -> done
   const [booking, setBooking] = useState(null);
@@ -31,12 +33,15 @@ export default function Checkout() {
       .then((res) => {
         setTicket(res.data.ticket);
         setEvent(res.data.event);
+        const avail = res.data.ticket.quantity - res.data.ticket.sold;
+        const safeQty = Math.max(1, Math.min(qtyFromUrl, Math.max(1, avail)));
+        setQuantity(safeQty);
       })
       .catch((err) =>
         setError(err.response?.data?.message || 'Ticket not found')
       )
       .finally(() => setLoading(false));
-  }, [ticketId]);
+  }, [ticketId, qtyFromUrl]);
 
   useEffect(() => {
     if (user?.email && !email) setEmail(user.email);
@@ -156,8 +161,12 @@ export default function Checkout() {
 
       {step !== 'done' && (
         <>
-          {/* Arena Preview with Highlighted Section */}
+          {/* Arena Preview */}
           <div className="checkout-map-box">
+            <div className="arena-map-top">
+              <span className="arena-map-label">{event.venue?.name}</span>
+              <span className="arena-map-city">{event.venue?.city}</span>
+            </div>
             <div className="arena-stage">STAGE</div>
             <div className="arena-bowl-grid" style={{ marginTop: '14px' }}>
               <div className="arena-zone upper">201</div>
@@ -168,7 +177,7 @@ export default function Checkout() {
               <div className="arena-zone standard highlighted">213</div>
             </div>
             <p className="map-caption">
-              Highlighted section: {ticket.tier === 'vip' ? 'VIP' : '213'}
+              Highlighted section: {ticket.tier === 'vip' ? 'VIP Floor' : 'Section 213'}
             </p>
           </div>
 
@@ -178,7 +187,7 @@ export default function Checkout() {
               <span className="lowest-label">Lowest Price in Section</span>
               <h1>{sectionName}</h1>
               <p className="checkout-row-meta">
-                {rowName} • Super Seller • Verified
+                {rowName} • Super Seller • Verified Resale
               </p>
               <span className="section-availability">
                 {available} {available === 1 ? 'ticket' : 'tickets'} remaining
@@ -223,7 +232,11 @@ export default function Checkout() {
         </>
       )}
 
-      {error && <p className="error-text" style={{ marginBottom: '12px' }}>{error}</p>}
+      {error && (
+        <p className="error-text" style={{ marginBottom: '12px' }}>
+          {error}
+        </p>
+      )}
 
       {/* Step 1: Quantity + Checkout */}
       {step === 'detail' && (
@@ -233,14 +246,15 @@ export default function Checkout() {
             onChange={(e) => setQuantity(Number(e.target.value))}
             className="qty-select"
           >
-            {Array.from({ length: Math.min(10, available) }, (_, i) => i + 1).map(
-              (n) => (
-                <option key={n} value={n}>
-                  {n} {n === 1 ? 'ticket' : 'tickets'} — $
-                  {(ticket.price * n).toLocaleString()}
-                </option>
-              )
-            )}
+            {Array.from(
+              { length: Math.min(10, Math.max(1, available)) },
+              (_, i) => i + 1
+            ).map((n) => (
+              <option key={n} value={n}>
+                {n} {n === 1 ? 'ticket' : 'tickets'} — $
+                {(ticket.price * n).toLocaleString()}
+              </option>
+            ))}
           </select>
 
           <button className="checkout-btn" onClick={handleCheckoutClick}>
