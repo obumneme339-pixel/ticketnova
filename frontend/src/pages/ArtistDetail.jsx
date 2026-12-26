@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
 
 export default function ArtistDetail() {
   const { slug } = useParams();
-  const navigate = useNavigate();
   const [artist, setArtist] = useState(null);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,7 +42,6 @@ export default function ArtistDetail() {
     );
   }
 
-  // Use first event's title as tour subtitle if it contains a tour name
   const firstTitle = events[0]?.title || '';
   const tourSubtitle = firstTitle.includes(':')
     ? firstTitle.split(':').slice(1).join(':').trim()
@@ -69,17 +67,6 @@ export default function ArtistDetail() {
       <div className="artist-title-block">
         <h1>{artist.name} Tickets</h1>
         <p className="artist-tour-subtitle">{tourSubtitle}</p>
-
-        <button
-          type="button"
-          className="vs-date-pill-btn"
-          onClick={() => {
-            const el = document.getElementById('tour-dates-list');
-            if (el) el.scrollIntoView({ behavior: 'smooth' });
-          }}
-        >
-          <span>📅</span> Date
-        </button>
       </div>
 
       <div className="artist-dates-wrap" id="tour-dates-list">
