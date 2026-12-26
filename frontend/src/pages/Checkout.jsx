@@ -76,6 +76,7 @@ export default function Checkout() {
     ticket.tier === 'meet_greet'
       ? {
           sectionName: 'Backstage Meet & Greet',
+          shortLabel: 'Backstage',
           rowName: 'Official Package',
           scoreText: '9.9',
           scoreLabel: 'Official VIP',
@@ -83,15 +84,17 @@ export default function Checkout() {
         }
       : ticket.tier === 'vip'
       ? {
-          sectionName: 'Floor VIP',
+          sectionName: 'Floor VIP Pit',
+          shortLabel: 'Floor VIP',
           rowName: 'Row A',
           scoreText: '9.5',
           scoreLabel: 'Excellent',
-          subtitle: 'Premium Floor Experience',
+          subtitle: 'Front Floor VIP Experience',
         }
       : ticket.tier === 'premium'
       ? {
           sectionName: 'Lower Level Premium',
+          shortLabel: 'Lower Level',
           rowName: 'Row 9',
           scoreText: '8.9',
           scoreLabel: 'Very Good',
@@ -99,13 +102,15 @@ export default function Checkout() {
         }
       : {
           sectionName: 'Upper Level Standard',
+          shortLabel: 'Upper Level',
           rowName: 'Row 22',
           scoreText: '8.4',
           scoreLabel: 'Great Value',
-          subtitle: 'Best Available Standard Seating',
+          subtitle: 'Best Available Upper Level Seating',
         };
 
-  const { sectionName, rowName, scoreText, scoreLabel, subtitle } = tierMeta;
+  const { sectionName, shortLabel, rowName, scoreText, scoreLabel, subtitle } =
+    tierMeta;
 
   const formattedDate = new Date(event.date).toLocaleString('en-US', {
     weekday: 'short',
@@ -189,12 +194,13 @@ export default function Checkout() {
         {!booking ? (
           <>
             <div className="zone-status-bar">
-              <span className="zone-status-label">SELECTED ZONE</span>
+              <span className="zone-status-label">SELECTED TICKET</span>
               <strong className="zone-status-value">
-                {tierLabel} ({sectionName}) — ${ticket.price.toLocaleString()} ea
+                {shortLabel} ({sectionName}) — ${ticket.price.toLocaleString()} ea
               </strong>
             </div>
 
+            {/* Professional Arena Map at Checkout */}
             <div className="vs-checkout-top">
               <button
                 className="vs-square-back"
@@ -203,111 +209,117 @@ export default function Checkout() {
                 ←
               </button>
 
-              <div className="arena-diagram" style={{ marginTop: '18px' }}>
-                <div className="arena-row">
-                  <div
-                    className={`arena-sec ${
-                      isStandard ? 'sec-highlighted-blue' : 'sec-blue'
-                    }`}
-                  >
-                    201
-                    {isStandard && (
-                      <span className="arena-price-badge">
-                        ${ticket.price.toLocaleString()}
-                      </span>
-                    )}
-                  </div>
-                  <div className="arena-sec sec-blue">202</div>
-                  <div className="arena-sec sec-blue">203</div>
-                  <div className="arena-sec sec-blue">204</div>
-                </div>
-
-                <div className="arena-middle">
-                  <div className="arena-col">
+              <div className="pro-arena" style={{ marginTop: '18px' }}>
+                <div className="pro-upper-bowl">
+                  {['201', '202', '203', '204', '205'].map((num) => (
                     <div
-                      className={`arena-sec ${
-                        isPremium ? 'sec-highlighted-pink' : 'sec-pink'
+                      key={num}
+                      className={`pro-sec pro-blue ${
+                        isStandard && num === '201' ? 'pro-blue-selected' : ''
                       }`}
                     >
-                      106
-                      {isPremium && (
+                      {num}
+                      {isStandard && num === '201' && (
                         <span className="arena-price-badge">
                           ${ticket.price.toLocaleString()}
                         </span>
                       )}
                     </div>
-                    <div
-                      className={`arena-sec ${
-                        isPremium ? 'sec-highlighted-pink' : 'sec-pink'
-                      }`}
-                    >
-                      107
-                    </div>
+                  ))}
+                </div>
+
+                <div className="pro-middle">
+                  <div className="pro-lower-left">
+                    {['101', '102', '103'].map((num) => (
+                      <div
+                        key={num}
+                        className={`pro-sec pro-pink ${
+                          isPremium && num === '101' ? 'pro-pink-selected' : ''
+                        }`}
+                      >
+                        {num}
+                        {isPremium && num === '101' && (
+                          <span className="arena-price-badge">
+                            ${ticket.price.toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                    ))}
                   </div>
 
-                  <div className="arena-center">
-                    <div className="arena-stage-pill">STAGE</div>
+                  <div className="pro-center-zone">
+                    <div className="pro-stage">STAGE</div>
+
                     <div
-                      className={`arena-floor-box ${
-                        isVip ? 'sec-highlighted-vip' : ''
+                      className={`pro-floor ${
+                        isVip ? 'pro-vip-selected' : ''
                       }`}
                     >
-                      FLOOR VIP
+                      <span>FLOOR VIP</span>
                       {isVip && (
                         <span className="arena-price-badge badge-vip">
                           ${ticket.price.toLocaleString()}
                         </span>
                       )}
                     </div>
-                    <div
-                      className={`arena-meet-box ${
-                        isMeet ? 'sec-highlighted-gold' : ''
-                      }`}
-                    >
-                      MEET & GREET
-                      {isMeet && (
-                        <span className="arena-price-badge badge-gold">
-                          ${ticket.price.toLocaleString()}
-                        </span>
-                      )}
+
+                    <div className="pro-mix-row">
+                      <div className="pro-mix">MIX</div>
+                      <div
+                        className={`pro-meet ${
+                          isMeet ? 'pro-meet-selected' : ''
+                        }`}
+                      >
+                        M&G
+                        {isMeet && (
+                          <span className="arena-price-badge badge-gold">
+                            ${ticket.price.toLocaleString()}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="arena-col">
-                    <div
-                      className={`arena-sec ${
-                        isPremium ? 'sec-highlighted-pink' : 'sec-pink'
-                      }`}
-                    >
-                      108
-                    </div>
-                    <div
-                      className={`arena-sec ${
-                        isPremium ? 'sec-highlighted-pink' : 'sec-pink'
-                      }`}
-                    >
-                      109
-                    </div>
+                  <div className="pro-lower-right">
+                    {['106', '107', '108'].map((num) => (
+                      <div
+                        key={num}
+                        className={`pro-sec pro-pink ${
+                          isPremium && num === '106' ? 'pro-pink-selected' : ''
+                        }`}
+                      >
+                        {num}
+                        {isPremium && num === '106' && (
+                          <span className="arena-price-badge">
+                            ${ticket.price.toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                <div className="arena-row">
-                  <div className="arena-sec sec-blue">214</div>
-                  <div className="arena-sec sec-blue">215</div>
-                  <div
-                    className={`arena-sec ${
-                      isStandard ? 'sec-highlighted-blue' : 'sec-blue'
-                    }`}
-                  >
-                    213
-                  </div>
-                  <div className="arena-sec sec-blue">216</div>
+                <div className="pro-upper-bowl">
+                  {['211', '212', '213', '214', '215'].map((num) => (
+                    <div
+                      key={num}
+                      className={`pro-sec pro-blue ${
+                        isStandard && num === '213' ? 'pro-blue-selected' : ''
+                      }`}
+                    >
+                      {num}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
 
+            {/* Section Summary Card */}
             <div className="vs-section-summary">
               <div>
+                <span className="zone-pill blue" style={{ display: 'inline-block', marginBottom: '8px' }}>
+                  {shortLabel}
+                </span>
                 <p className="vs-lowest-green">{subtitle}</p>
                 <h1>{sectionName}</h1>
                 <p className="vs-row-super">
@@ -333,6 +345,7 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
+            {/* Value Score */}
             <div className="vs-value-section">
               <div className="vs-value-header">
                 <span
@@ -352,6 +365,7 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
+            {/* Event + Venue */}
             <div className="vs-info-row">
               <span className="vs-info-icon">📅</span>
               <div>
@@ -374,6 +388,7 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
+            {/* Delivery & Action */}
             <div className="vs-delivery-section">
               <h4>{t('delivery')}</h4>
 
@@ -405,6 +420,7 @@ export default function Checkout() {
 
                   <div className="vs-bottom-bar">
                     <div className="vs-qty-box">
+                      <label className="qty-label">QUANTITY</label>
                       <select
                         value={quantity}
                         onChange={(e) => setQuantity(Number(e.target.value))}
@@ -412,51 +428,59 @@ export default function Checkout() {
                         {Array.from({ length: maxQty }, (_, i) => i + 1).map(
                           (n) => (
                             <option key={n} value={n}>
-                              {n} {n === 1 ? t('ticket') : t('tickets')}
+                              {n} {n === 1 ? t('ticket') : t('tickets')} — $
+                              {(ticket.price * n).toLocaleString()}
                             </option>
                           )
                         )}
                       </select>
                     </div>
-
-                    <button
-                      type="submit"
-                      className="vs-pink-checkout-btn"
-                      disabled={submitting}
-                    >
-                      {submitting ? t('confirming') : t('confirmBooking')}
-                    </button>
                   </div>
+
+                  <button
+                    type="submit"
+                    className="pro-primary-btn"
+                    disabled={submitting}
+                  >
+                    {submitting
+                      ? t('confirming')
+                      : `${t('confirmBooking')} • $${total.toLocaleString()}`}
+                  </button>
                 </form>
               ) : (
-                <div className="vs-bottom-bar">
-                  <div className="vs-qty-box">
-                    <select
-                      value={quantity}
-                      onChange={(e) => setQuantity(Number(e.target.value))}
-                    >
-                      {Array.from({ length: maxQty }, (_, i) => i + 1).map(
-                        (n) => (
-                          <option key={n} value={n}>
-                            {n} {n === 1 ? t('ticket') : t('tickets')}
-                          </option>
-                        )
-                      )}
-                    </select>
+                <>
+                  <div className="vs-bottom-bar">
+                    <div className="vs-qty-box">
+                      <label className="qty-label">QUANTITY</label>
+                      <select
+                        value={quantity}
+                        onChange={(e) => setQuantity(Number(e.target.value))}
+                      >
+                        {Array.from({ length: maxQty }, (_, i) => i + 1).map(
+                          (n) => (
+                            <option key={n} value={n}>
+                              {n} {n === 1 ? t('ticket') : t('tickets')} — $
+                              {(ticket.price * n).toLocaleString()}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    </div>
                   </div>
 
                   <button
                     type="button"
-                    className="vs-pink-checkout-btn"
+                    className="pro-primary-btn"
                     onClick={handleCheckoutClick}
                   >
-                    {t('checkout')} • ${total.toLocaleString()}
+                    {t('checkout')} • ${total.toLocaleString()} →
                   </button>
-                </div>
+                </>
               )}
             </div>
           </>
         ) : (
+          /* PROFESSIONAL RECEIPT */
           <div className="receipt-card">
             <div className="receipt-header">
               <div>
@@ -584,10 +608,10 @@ export default function Checkout() {
             </div>
 
             <div className="receipt-actions">
-              <Link to="/my-bookings" className="btn">
+              <Link to="/my-bookings" className="btn" style={{ flex: 1, padding: '14px' }}>
                 {t('viewMyBookings')}
               </Link>
-              <Link to="/events" className="btn-outline">
+              <Link to="/events" className="btn-outline" style={{ flex: 1, padding: '14px' }}>
                 {t('backToEvents')}
               </Link>
             </div>
