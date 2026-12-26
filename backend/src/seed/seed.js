@@ -34,16 +34,16 @@ async function seed() {
     await TourDatePool.deleteMany({});
 
     // 1. Admin user
-    const adminExists = await User.findOne({ email: 'admin@ticketnova.com' });
-    if (!adminExists) {
-      await User.create({
-        name: 'TicketNova Admin',
-        email: 'admin@ticketnova.com',
-        password: 'admin123',
-        role: 'admin',
-      });
-      console.log('Admin account created: admin@ticketnova.com / admin123');
-    }
+    const adminExists = await User.findOne({ email: 'sommynfts@gmail.com' });
+if (!adminExists) {
+  await User.create({
+    name: 'TicketNova Admin',
+    email: 'sommynfts@gmail.com',
+    password: 'SOMTO82231*',
+    role: 'admin',
+  });
+  console.log('Admin account created: sommynfts@gmail.com / SOMTO82231*');
+}
 
     // 2. Categories
     const categories = await Category.insertMany([
