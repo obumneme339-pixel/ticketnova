@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AuthModal from '../components/AuthModal';
 
-// Replace these two values later when your support email & WhatsApp are ready
+// Change these two lines later when you have real support email & WhatsApp
 const SUPPORT_EMAIL = 'support@ticketnova.com';
 const SUPPORT_WHATSAPP = '+1 (800) 555-0199';
 
@@ -12,19 +12,20 @@ export default function Checkout() {
   const { ticketId } = useParams();
   const [searchParams] = useSearchParams();
   const qtyFromUrl = Number(searchParams.get('qty')) || 1;
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const [ticket, setTicket] = useState(null);
   const [event, setEvent] = useState(null);
   const [quantity, setQuantity] = useState(qtyFromUrl);
   const [email, setEmail] = useState(user?.email || '');
-  const [step, setStep] = useState('detail'); // detail -> email -> done
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [showAuth, setShowAuth] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [showEmailStep, setShowEmailStep] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -66,17 +67,14 @@ export default function Checkout() {
     );
   }
 
-  const available = ticket.quantity - ticket.sold;
-  const label =
-    ticket.tier === 'meet_greet'
-      ? 'Meet & Greet'
-      : ticket.tier.charAt(0).toUpperCase() + ticket.tier.slice(1);
+  const available = Math.max(0, ticket.quantity - ticket.sold);
+  const maxQty = Math.min(10, Math.max(1, available));
 
   const sectionName =
     ticket.tier === 'vip'
       ? 'Floor VIP'
       : ticket.tier === 'premium'
-      ? 'Lower Level Premium'
+      ? 'Upper Level 201'
       : ticket.tier === 'meet_greet'
       ? 'Backstage Meet & Greet'
       : 'Upper Level 213';
@@ -85,10 +83,24 @@ export default function Checkout() {
     ticket.tier === 'vip'
       ? 'Row A'
       : ticket.tier === 'premium'
-      ? 'Row 12'
+      ? 'Row 9'
       : ticket.tier === 'meet_greet'
       ? 'Official Package'
       : 'Row 22';
+
+  const scoreText =
+    ticket.tier === 'vip'
+      ? '9.4'
+      : ticket.tier === 'premium'
+      ? '7.8'
+      : '8.1';
+
+  const scoreLabel =
+    ticket.tier === 'vip'
+      ? 'Excellent'
+      : ticket.tier === 'premium'
+      ? 'Very Good'
+      : 'Great';
 
   const formattedDate = new Date(event.date).toLocaleString('en-US', {
     weekday: 'short',
@@ -107,16 +119,15 @@ export default function Checkout() {
       setShowAuth(true);
       return;
     }
-    setEmail(user.email || email);
-    setStep('email');
+    setShowEmailStep(true);
   };
 
-  const handleConfirm = async (e) => {
+  const handleConfirmBooking = async (e) => {
     e.preventDefault();
     setError('');
 
     if (!email.trim()) {
-      setError('Please enter your email address.');
+      setError('Please enter your email address to receive tickets.');
       return;
     }
 
@@ -127,7 +138,6 @@ export default function Checkout() {
         items: [{ ticketId: ticket._id, quantity }],
       });
       setBooking(res.data.booking);
-      setStep('done');
     } catch (err) {
       setError(err.response?.data?.message || 'Could not create booking');
     } finally {
@@ -135,282 +145,338 @@ export default function Checkout() {
     }
   };
 
-  const handleCopyBookingId = async () => {
+  const handleCopyId = async () => {
     if (!booking?._id) return;
     try {
       await navigator.clipboard.writeText(booking._id);
       setCopiedId(true);
       setTimeout(() => setCopiedId(false), 2000);
     } catch {
-      const textArea = document.createElement('textarea');
-      textArea.value = booking._id;
-      document.body.appendChild(textArea);
-      textArea.select();
+      const el = document.createElement('textarea');
+      el.value = booking._id;
+      document.body.appendChild(el);
+      el.select();
       document.execCommand('copy');
-      document.body.removeChild(textArea);
+      document.body.removeChild(el);
       setCopiedId(true);
       setTimeout(() => setCopiedId(false), 2000);
     }
   };
 
   return (
-    <div className="container">
-      <Link to={`/events/${event._id}`} className="back-link">
-        ← Back to listings
-      </Link>
+    <div className="vs-page">
+      <div className="vs-container">
+        {!booking ? (
+          <>
+            {/* Back arrow + Large Arena Map */}
+            <div className="vs-checkout-top">
+              <button
+                className="vs-square-back"
+                onClick={() => navigate(`/events/${event._id}`)}
+              >
+                ←
+              </button>
 
-      {step !== 'done' && (
-        <>
-          {/* Arena Preview */}
-          <div className="checkout-map-box">
-            <div className="arena-map-top">
-              <span className="arena-map-label">{event.venue?.name}</span>
-              <span className="arena-map-city">{event.venue?.city}</span>
-            </div>
-            <div className="arena-stage">STAGE</div>
-            <div className="arena-bowl-grid" style={{ marginTop: '14px' }}>
-              <div className="arena-zone upper">201</div>
-              <div className="arena-zone upper">202</div>
-              <div className="arena-zone premium">106</div>
-              <div className="arena-zone vip">VIP</div>
-              <div className="arena-zone premium">108</div>
-              <div className="arena-zone standard highlighted">213</div>
-            </div>
-            <p className="map-caption">
-              Highlighted section: {ticket.tier === 'vip' ? 'VIP Floor' : 'Section 213'}
-            </p>
-          </div>
+              <div className="vs-large-map">
+                {/* Left column */}
+                <div className="vs-map-col">
+                  <div className="vs-sec gray">203</div>
+                  <div className="vs-sec gray">202</div>
+                  <div className="vs-sec gray">201</div>
+                  <div className="vs-sec gray">103</div>
+                  <div className="vs-sec gray">102</div>
+                  <div className="vs-sec gray">101</div>
+                </div>
 
-          {/* Section Summary */}
-          <div className="checkout-summary">
-            <div>
-              <span className="lowest-label">Lowest Price in Section</span>
-              <h1>{sectionName}</h1>
-              <p className="checkout-row-meta">
-                {rowName} • Super Seller • Verified Resale
-              </p>
-              <span className="section-availability">
-                {available} {available === 1 ? 'ticket' : 'tickets'} remaining
-              </span>
-            </div>
+                {/* Top row */}
+                <div className="vs-map-top-row">
+                  <div className="vs-sec gray">105</div>
+                  <div className="vs-sec gray">106</div>
+                  <div className="vs-sec gray">107</div>
+                  <div className="vs-sec gray">108</div>
+                  <div className="vs-sec gray">109</div>
+                </div>
 
-            <div className="checkout-price-box">
-              <span className="score-badge">8.2 Great</span>
-              <p className="fees-sub">Fees included</p>
-              <div className="checkout-price">
-                ${ticket.price.toLocaleString()} <span>ea</span>
+                {/* Center court */}
+                <div className="vs-map-center-row">
+                  <div className="vs-stage-pill">STAGE</div>
+                  <div className="vs-floor-rect">FLOOR</div>
+                  <div className="vs-mix-square">MIX</div>
+
+                  <div className="vs-map-right-col">
+                    <div className="vs-sec gray">111</div>
+                    <div className="vs-sec gray">112</div>
+                    <div className="vs-sec gray">113</div>
+                    <div
+                      className={`vs-sec ${
+                        ticket.tier !== 'vip' && ticket.tier !== 'meet_greet'
+                          ? 'teal-selected'
+                          : 'gray'
+                      }`}
+                    >
+                      213
+                    </div>
+                    <div className="vs-sec gray">214</div>
+                    <div className="vs-sec gray">215</div>
+                  </div>
+                </div>
+
+                {/* Bottom row */}
+                <div className="vs-map-bottom-row">
+                  <div className="vs-sec gray">121</div>
+                  <div className="vs-sec gray">120</div>
+                  <div className="vs-sec gray">119</div>
+                  <div className="vs-sec gray">118</div>
+                  <div className="vs-sec gray">219</div>
+                  <div className="vs-sec gray">218</div>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="value-box">
-            <h3>8.2 Great Value</h3>
-            <p>
-              Value Score analyzes price trends, fan demand, and available
-              seating so you get the best experience for your budget.
-            </p>
-          </div>
+            {/* Section Summary */}
+            <div className="vs-section-summary">
+              <div>
+                <p className="vs-lowest-green">Lowest Price in Section</p>
+                <h1>{sectionName}</h1>
+                <p className="vs-row-super">
+                  {rowName} | <span className="vs-check-badge">✔</span> Super Seller
+                </p>
+                <Link
+                  to={`/events/${event._id}`}
+                  className="vs-pink-link"
+                >
+                  See all tickets in this section
+                </Link>
+              </div>
 
-          {/* Event Info */}
-          <div className="info-card-row">
-            <div className="checkout-info-block">
-              <div className="info-label">EVENT</div>
-              <h3>{event.artist?.name || event.title}</h3>
-              <p>{formattedDate}</p>
+              <div className="vs-summary-right">
+                <div className="vs-score-box">
+                  <span className="vs-score-num">{scoreText}</span>
+                  <span className="vs-score-word">{scoreLabel}</span>
+                </div>
+                <p className="vs-fees-small">Fees included</p>
+                <div className="vs-summary-price">
+                  ${ticket.price.toLocaleString()} <span>ea</span>
+                </div>
+              </div>
             </div>
 
-            <div className="checkout-info-block">
-              <div className="info-label">VENUE</div>
-              <h3>{event.venue?.name}</h3>
+            <hr className="vs-divider" />
+
+            {/* Value box */}
+            <div className="vs-value-section">
+              <div className="vs-value-header">
+                <span className="vs-score-pill">{scoreText}</span>
+                <h3>Great Value</h3>
+              </div>
               <p>
-                {event.venue?.address}
-                {event.venue?.address ? ', ' : ''}
-                {event.venue?.city}
+                Value Score analyzes price trends, fan demand, and available
+                seating so you get the best bang for your buck
               </p>
             </div>
-          </div>
-        </>
-      )}
 
-      {error && (
-        <p className="error-text" style={{ marginBottom: '12px' }}>
-          {error}
-        </p>
-      )}
+            <hr className="vs-divider" />
 
-      {/* Step 1: Quantity + Checkout */}
-      {step === 'detail' && (
-        <div className="checkout-bottom">
-          <select
-            value={quantity}
-            onChange={(e) => setQuantity(Number(e.target.value))}
-            className="qty-select"
-          >
-            {Array.from(
-              { length: Math.min(10, Math.max(1, available)) },
-              (_, i) => i + 1
-            ).map((n) => (
-              <option key={n} value={n}>
-                {n} {n === 1 ? 'ticket' : 'tickets'} — $
-                {(ticket.price * n).toLocaleString()}
-              </option>
-            ))}
-          </select>
-
-          <button className="checkout-btn" onClick={handleCheckoutClick}>
-            Checkout • ${total.toLocaleString()}
-          </button>
-        </div>
-      )}
-
-      {/* Step 2: Email + Order Summary */}
-      {step === 'email' && (
-        <form className="email-checkout-box" onSubmit={handleConfirm}>
-          <h2>Enter your email address to receive tickets</h2>
-
-          <div className="order-summary-table">
-            <div className="summary-row">
-              <span>Ticket Tier</span>
-              <strong>{label}</strong>
+            {/* Event info */}
+            <div className="vs-info-row">
+              <span className="vs-info-icon">📅</span>
+              <div>
+                <h3>{event.artist?.name || event.title}</h3>
+                <p>{formattedDate}</p>
+              </div>
             </div>
-            <div className="summary-row">
-              <span>Section / Row</span>
-              <strong>
-                {sectionName} • {rowName}
-              </strong>
-            </div>
-            <div className="summary-row">
-              <span>Quantity</span>
-              <strong>{quantity}</strong>
-            </div>
-            <div className="summary-row">
-              <span>Price per ticket</span>
-              <strong>${ticket.price.toLocaleString()}</strong>
-            </div>
-            <div className="summary-row summary-total">
-              <span>Total Due</span>
-              <strong>${total.toLocaleString()}</strong>
-            </div>
-          </div>
 
-          <label className="field-label">Email Address</label>
-          <input
-            type="email"
-            required
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{ width: '100%' }}
-          />
+            {/* Venue info */}
+            <div className="vs-info-row">
+              <span className="vs-info-icon">📍</span>
+              <div>
+                <h3>{event.venue?.name}</h3>
+                <p>
+                  {event.venue?.address}
+                  {event.venue?.address ? ', ' : ''}
+                  {event.venue?.city}
+                </p>
+              </div>
+            </div>
 
-          <div className="email-step-actions">
-            <button
-              type="button"
-              className="btn-outline"
-              onClick={() => setStep('detail')}
-            >
-              Back
-            </button>
-            <button type="submit" className="btn" disabled={submitting}>
-              {submitting ? 'Creating Booking...' : 'Confirm Booking'}
-            </button>
-          </div>
-        </form>
-      )}
+            <hr className="vs-divider" />
 
-      {/* Step 3: Professional Receipt + Copy Booking ID */}
-      {step === 'done' && booking && (
-        <div className="receipt-card">
-          <div className="receipt-header">
-            <div>
-              <span className="status-badge status-pending">
-                PENDING PAYMENT
-              </span>
-              <h2>Booking Created Successfully</h2>
-              <p className="muted-text">
-                Your reservation is held under pending status. No payment has
-                been charged yet.
+            {/* Delivery / Email + Checkout Bar */}
+            <div className="vs-delivery-section">
+              <h4>DELIVERY</h4>
+
+              {showEmailStep ? (
+                <form
+                  className="vs-email-form"
+                  onSubmit={handleConfirmBooking}
+                >
+                  <label htmlFor="receive-email">
+                    Enter your email address to receive tickets:
+                  </label>
+                  <input
+                    id="receive-email"
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+
+                  {error && <p className="error-text">{error}</p>}
+
+                  <div className="vs-confirm-summary">
+                    <span>
+                      {quantity} × {sectionName} ({rowName})
+                    </span>
+                    <strong>Total: ${total.toLocaleString()}</strong>
+                  </div>
+
+                  <div className="vs-bottom-bar">
+                    <div className="vs-qty-box">
+                      <select
+                        value={quantity}
+                        onChange={(e) => setQuantity(Number(e.target.value))}
+                      >
+                        {Array.from({ length: maxQty }, (_, i) => i + 1).map(
+                          (n) => (
+                            <option key={n} value={n}>
+                              {n} {n === 1 ? 'ticket' : 'tickets'}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="vs-pink-checkout-btn"
+                      disabled={submitting}
+                    >
+                      {submitting ? 'Confirming...' : 'Confirm Booking'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="vs-bottom-bar">
+                  <div className="vs-qty-box">
+                    <select
+                      value={quantity}
+                      onChange={(e) => setQuantity(Number(e.target.value))}
+                    >
+                      {Array.from({ length: maxQty }, (_, i) => i + 1).map(
+                        (n) => (
+                          <option key={n} value={n}>
+                            {n} {n === 1 ? 'ticket' : 'tickets'}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="vs-pink-checkout-btn"
+                    onClick={handleCheckoutClick}
+                  >
+                    Checkout
+                  </button>
+                </div>
+              )}
+
+              {error && !showEmailStep && (
+                <p className="error-text" style={{ marginTop: '10px' }}>
+                  {error}
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          /* Receipt */
+          <div className="receipt-card" style={{ marginTop: '20px' }}>
+            <div className="receipt-header">
+              <div>
+                <span className="status-badge status-pending">
+                  PENDING PAYMENT
+                </span>
+                <h2>Booking Created Successfully</h2>
+                <p className="muted-text">
+                  Your reservation is saved as PENDING. No payment has been
+                  charged yet.
+                </p>
+              </div>
+            </div>
+
+            <div className="booking-id-box">
+              <div>
+                <span className="info-label">BOOKING ID</span>
+                <div className="booking-id-value">{booking._id}</div>
+              </div>
+              <button
+                type="button"
+                className="copy-btn"
+                onClick={handleCopyId}
+              >
+                {copiedId ? 'Copied ✓' : 'Copy Booking ID'}
+              </button>
+            </div>
+
+            <div className="order-summary-table">
+              <div className="summary-row">
+                <span>Event</span>
+                <strong>{event.title}</strong>
+              </div>
+              <div className="summary-row">
+                <span>Section / Row</span>
+                <strong>
+                  {sectionName} • {rowName}
+                </strong>
+              </div>
+              <div className="summary-row">
+                <span>Tickets</span>
+                <strong>
+                  {quantity} × {ticket.tier} (${ticket.price.toLocaleString()} ea)
+                </strong>
+              </div>
+              <div className="summary-row">
+                <span>Email to Receive Tickets</span>
+                <strong>{email}</strong>
+              </div>
+              <div className="summary-row summary-total">
+                <span>Total Amount</span>
+                <strong>${booking.totalAmount?.toLocaleString()}</strong>
+              </div>
+            </div>
+
+            <div className="support-message">
+              <h3>Message customer support for payment</h3>
+              <p>
+                To complete payment and receive your tickets at{' '}
+                <strong>{email}</strong>, please contact TicketNova customer
+                support and quote your Booking ID above.
               </p>
-            </div>
-          </div>
-
-          {/* Booking ID with Copy Button */}
-          <div className="booking-id-box">
-            <div>
-              <span className="info-label">BOOKING ID</span>
-              <div className="booking-id-value">{booking._id}</div>
-            </div>
-            <button
-              type="button"
-              className="copy-btn"
-              onClick={handleCopyBookingId}
-            >
-              {copiedId ? 'Copied ✓' : 'Copy ID'}
-            </button>
-          </div>
-
-          {/* Receipt Summary */}
-          <div className="order-summary-table">
-            <div className="summary-row">
-              <span>Event</span>
-              <strong>{event.title}</strong>
-            </div>
-            <div className="summary-row">
-              <span>Venue</span>
-              <strong>
-                {event.venue?.name}, {event.venue?.city}
-              </strong>
-            </div>
-            <div className="summary-row">
-              <span>Tickets</span>
-              <strong>
-                {quantity} × {label} ({sectionName} • {rowName})
-              </strong>
-            </div>
-            <div className="summary-row">
-              <span>Delivery Email</span>
-              <strong>{email}</strong>
-            </div>
-            <div className="summary-row summary-total">
-              <span>Total Amount</span>
-              <strong>${booking.totalAmount?.toLocaleString()}</strong>
-            </div>
-          </div>
-
-          {/* Payment Support Box */}
-          <div className="support-message">
-            <h3>Complete Payment with Customer Support</h3>
-            <p>
-              To complete payment and receive your tickets at{' '}
-              <strong>{email}</strong>, message TicketNova customer support and
-              quote your Booking ID above.
-            </p>
-            <div className="support-contact-grid">
-              <div className="support-contact-item">
-                <span className="info-label">EMAIL SUPPORT</span>
-                <strong>{SUPPORT_EMAIL}</strong>
-              </div>
-              <div className="support-contact-item">
-                <span className="info-label">WHATSAPP SUPPORT</span>
-                <strong>{SUPPORT_WHATSAPP}</strong>
+              <div className="support-contact-grid">
+                <div className="support-contact-item">
+                  <span className="info-label">EMAIL SUPPORT</span>
+                  <strong>{SUPPORT_EMAIL}</strong>
+                </div>
+                <div className="support-contact-item">
+                  <span className="info-label">WHATSAPP SUPPORT</span>
+                  <strong>{SUPPORT_WHATSAPP}</strong>
+                </div>
               </div>
             </div>
-            <p className="support-note">
-              Your booking will be confirmed by our team after payment is
-              verified.
-            </p>
-          </div>
 
-          <div className="receipt-actions">
-            <Link to="/my-bookings" className="btn">
-              View My Bookings
-            </Link>
-            <Link to="/events" className="btn-outline">
-              Back to Events
-            </Link>
+            <div className="receipt-actions">
+              <Link to="/my-bookings" className="btn">
+                View My Bookings
+              </Link>
+              <Link to="/events" className="btn-outline">
+                Back to Events
+              </Link>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
     </div>
