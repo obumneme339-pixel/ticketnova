@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import ArtistCard from '../components/ArtistCard';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Home() {
+  const { t } = useLanguage();
   const [artists, setArtists] = useState([]);
   const [featuredArtists, setFeaturedArtists] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -12,20 +14,14 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api
-      .get('/categories')
-      .then((res) => setCategories(res.data))
-      .catch((err) => console.error(err));
+    api.get('/categories').then((res) => setCategories(res.data)).catch(() => {});
   }, []);
 
   useEffect(() => {
-    api
-      .get('/artists')
-      .then((res) => {
-        const list = res.data || [];
-        setFeaturedArtists(list.filter((a) => a.featured).slice(0, 4));
-      })
-      .catch((err) => console.error(err));
+    api.get('/artists').then((res) => {
+      const list = res.data || [];
+      setFeaturedArtists(list.filter((a) => a.featured).slice(0, 4));
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -34,10 +30,9 @@ export default function Home() {
     if (activeCategory) params.append('category', activeCategory);
     if (search.trim()) params.append('search', search.trim());
 
-    api
-      .get(`/artists?${params.toString()}`)
+    api.get(`/artists?${params.toString()}`)
       .then((res) => setArtists(res.data))
-      .catch((err) => console.error(err))
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, [activeCategory, search]);
 
@@ -46,22 +41,19 @@ export default function Home() {
       <section className="hero">
         <div className="hero-content">
           <h1>
-            Find Your Next <span>Unforgettable</span> Live Experience
+            {t('heroTitle1')} <span>{t('heroTitle2')}</span> {t('heroTitle3')}
           </h1>
-          <p>
-            Concerts, comedy nights, sports, theatre, and festivals — all in one
-            place.
-          </p>
+          <p>{t('heroSub')}</p>
 
           <div className="hero-search">
             <input
               type="text"
-              placeholder="Search Matt Rife, André Rieu, festivals..."
+              placeholder={t('searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             <Link to="/events" className="btn">
-              Browse All
+              {t('browseAll')}
             </Link>
           </div>
         </div>
@@ -73,15 +65,13 @@ export default function Home() {
             className={`cat-btn ${activeCategory === '' ? 'active' : ''}`}
             onClick={() => setActiveCategory('')}
           >
-            All Events
+            {t('allEvents')}
           </button>
 
           {categories.map((cat) => (
             <button
               key={cat._id}
-              className={`cat-btn ${
-                activeCategory === cat.slug ? 'active' : ''
-              }`}
+              className={`cat-btn ${activeCategory === cat.slug ? 'active' : ''}`}
               onClick={() => setActiveCategory(cat.slug)}
             >
               {cat.name}
@@ -90,8 +80,8 @@ export default function Home() {
         </div>
 
         {!activeCategory && !search && featuredArtists.length > 0 && (
-          <section style={{ marginBottom: '44px' }}>
-            <h2 className="section-title">Featured Artists</h2>
+          <section style={{ marginBottom: '40px' }}>
+            <h2 className="section-title">{t('featuredArtists')}</h2>
             <div className="grid">
               {featuredArtists.map((artist) => (
                 <ArtistCard key={artist._id} artist={artist} />
@@ -103,19 +93,16 @@ export default function Home() {
         <section>
           <h2 className="section-title">
             {activeCategory
-              ? categories.find((c) => c.slug === activeCategory)?.name ||
-                'Artists'
+              ? categories.find((c) => c.slug === activeCategory)?.name || t('events')
               : search
-              ? `Search results for "${search}"`
-              : 'Upcoming Artists'}
+              ? `${t('events')}: "${search}"`
+              : t('upcomingArtists')}
           </h2>
 
           {loading ? (
-            <p style={{ color: '#94a3b8' }}>Loading artists...</p>
+            <p className="muted-text">{t('loadingArtists')}</p>
           ) : artists.length === 0 ? (
-            <p style={{ color: '#94a3b8' }}>
-              No artists found. Try another category or search term.
-            </p>
+            <p className="muted-text">{t('noArtists')}</p>
           ) : (
             <div className="grid">
               {artists.map((artist) => (

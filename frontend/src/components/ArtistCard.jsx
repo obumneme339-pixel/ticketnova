@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function ArtistCard({ artist }) {
+  const { t } = useLanguage();
+
   const nextDate = artist.nextEventDate
     ? new Date(artist.nextEventDate).toLocaleDateString('en-US', {
         weekday: 'short',
@@ -8,7 +11,7 @@ export default function ArtistCard({ artist }) {
         day: 'numeric',
         year: 'numeric',
       })
-    : 'New dates coming soon';
+    : '';
 
   return (
     <div className="card artist-card">
@@ -28,26 +31,15 @@ export default function ArtistCard({ artist }) {
       <div className="card-body">
         <h3 className="card-title">{artist.name}</h3>
 
-        <p
-          style={{
-            color: '#94a3b8',
-            fontSize: '13px',
-            lineHeight: 1.4,
-          }}
-        >
-          {artist.bio
-            ? artist.bio.slice(0, 95) + (artist.bio.length > 95 ? '...' : '')
-            : ''}
+        <p style={{ color: '#64748b', fontSize: '13px', lineHeight: 1.4 }}>
+          {artist.bio ? artist.bio.slice(0, 85) + (artist.bio.length > 85 ? '...' : '') : ''}
         </p>
 
         <p className="card-meta">
-          🎤 {artist.showCount} Upcoming{' '}
-          {artist.showCount === 1 ? 'Show' : 'Shows'}
+          🎤 {artist.showCount} {artist.showCount === 1 ? t('show') : t('shows')}
         </p>
 
-        {artist.nextEventDate && (
-          <p className="card-meta">📅 Next: {nextDate}</p>
-        )}
+        {nextDate && <p className="card-meta">📅 {nextDate}</p>}
 
         {artist.nextVenue && <p className="card-meta">📍 {artist.nextVenue}</p>}
 
@@ -57,7 +49,7 @@ export default function ArtistCard({ artist }) {
             className="btn card-btn"
             style={{ width: '100%', textAlign: 'center' }}
           >
-            View Shows
+            {t('viewShows')}
           </Link>
         </div>
       </div>

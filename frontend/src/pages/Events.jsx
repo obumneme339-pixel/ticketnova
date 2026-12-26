@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import ArtistCard from '../components/ArtistCard';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Events() {
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryFromUrl = searchParams.get('category') || '';
 
@@ -13,10 +15,7 @@ export default function Events() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api
-      .get('/categories')
-      .then((res) => setCategories(res.data))
-      .catch((err) => console.error(err));
+    api.get('/categories').then((res) => setCategories(res.data)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -25,29 +24,20 @@ export default function Events() {
     if (categoryFromUrl) params.append('category', categoryFromUrl);
     if (search.trim()) params.append('search', search.trim());
 
-    api
-      .get(`/artists?${params.toString()}`)
+    api.get(`/artists?${params.toString()}`)
       .then((res) => setArtists(res.data))
-      .catch((err) => console.error(err))
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, [categoryFromUrl, search]);
 
-  const handleCategoryClick = (slug) => {
-    if (slug) {
-      setSearchParams({ category: slug });
-    } else {
-      setSearchParams({});
-    }
-  };
-
   return (
     <div className="container">
-      <h1 className="page-title">Browse Artists & Shows</h1>
+      <h1 className="page-title">{t('browseArtists')}</h1>
 
-      <div style={{ marginBottom: '20px', maxWidth: '420px' }}>
+      <div style={{ marginBottom: '18px', maxWidth: '420px' }}>
         <input
           type="text"
-          placeholder="Search artists..."
+          placeholder={t('searchArtists')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ width: '100%' }}
@@ -57,18 +47,16 @@ export default function Events() {
       <div className="category-bar">
         <button
           className={`cat-btn ${categoryFromUrl === '' ? 'active' : ''}`}
-          onClick={() => handleCategoryClick('')}
+          onClick={() => setSearchParams({})}
         >
-          All Events
+          {t('allEvents')}
         </button>
 
         {categories.map((cat) => (
           <button
             key={cat._id}
-            className={`cat-btn ${
-              categoryFromUrl === cat.slug ? 'active' : ''
-            }`}
-            onClick={() => handleCategoryClick(cat.slug)}
+            className={`cat-btn ${categoryFromUrl === cat.slug ? 'active' : ''}`}
+            onClick={() => setSearchParams({ category: cat.slug })}
           >
             {cat.name}
           </button>
@@ -76,11 +64,9 @@ export default function Events() {
       </div>
 
       {loading ? (
-        <p style={{ color: '#94a3b8' }}>Loading artists...</p>
+        <p className="muted-text">{t('loadingArtists')}</p>
       ) : artists.length === 0 ? (
-        <p style={{ color: '#94a3b8' }}>
-          No artists found. Try another category or search.
-        </p>
+        <p className="muted-text">{t('noArtists')}</p>
       ) : (
         <div className="grid">
           {artists.map((artist) => (

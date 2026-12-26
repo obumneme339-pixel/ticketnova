@@ -20,7 +20,6 @@ export default function Navbar() {
         </Link>
 
         <div className="nav-right-group">
-          {/* Language selector always accessible on mobile & desktop */}
           <select
             className="lang-select"
             value={language}
@@ -50,17 +49,11 @@ export default function Navbar() {
           <Link to="/events?category=concerts-and-music" onClick={closeMenu}>{t('concerts')}</Link>
           <Link to="/events?category=sports" onClick={closeMenu}>{t('sports')}</Link>
 
-          {user && (
-            <Link to="/dashboard" onClick={closeMenu}>{t('dashboard')}</Link>
-          )}
-          {user && (
-            <Link to="/my-bookings" onClick={closeMenu}>{t('myBookings')}</Link>
-          )}
-
+          {user && <Link to="/dashboard" onClick={closeMenu}>{t('dashboard')}</Link>}
+          {user && <Link to="/my-bookings" onClick={closeMenu}>{t('myBookings')}</Link>}
           {user && (user.role === 'seller' || user.role === 'admin') && (
             <Link to="/seller" onClick={closeMenu}>{t('seller')}</Link>
           )}
-
           {user && user.role === 'admin' && (
             <Link to="/admin" onClick={closeMenu}>{t('admin')}</Link>
           )}

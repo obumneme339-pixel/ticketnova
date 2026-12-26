@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function MyBookings() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -54,24 +56,24 @@ export default function MyBookings() {
   if (!user) {
     return (
       <div className="container">
-        <h1 className="page-title">My Bookings</h1>
-        <p className="muted-text">Please sign in to view your bookings.</p>
+        <h1 className="page-title">{t('myBookings')}</h1>
+        <p className="muted-text">{t('signIn')}</p>
       </div>
     );
   }
 
   return (
     <div className="container">
-      <h1 className="page-title">My Bookings</h1>
+      <h1 className="page-title">{t('myBookings')}</h1>
 
-      {loading && <p className="muted-text">Loading bookings...</p>}
+      {loading && <p className="muted-text">{t('loading')}</p>}
       {error && <p className="error-text">{error}</p>}
 
       {!loading && bookings.length === 0 && (
         <div className="empty-box">
-          <p style={{ marginBottom: '12px' }}>You have no bookings yet.</p>
+          <p style={{ marginBottom: '12px' }}>{t('noBookings')}</p>
           <Link to="/events" className="btn">
-            Browse Events
+            {t('browseEvents')}
           </Link>
         </div>
       )}
@@ -81,12 +83,12 @@ export default function MyBookings() {
           <div key={b._id} className="booking-card">
             <div className="booking-card-top">
               <div>
-                <h3>{b.event?.title || 'Event'}</h3>
+                <h3>{b.event?.title || t('event')}</h3>
                 <p className="muted-text">
                   {b.event?.venue?.name} • {b.event?.venue?.city}
                 </p>
                 <p className="muted-text" style={{ marginTop: '2px' }}>
-                  Booked on {new Date(b.createdAt).toLocaleDateString()}
+                  {t('bookedOn')} {new Date(b.createdAt).toLocaleDateString()}
                 </p>
               </div>
               <span className={`status-badge status-${b.status}`}>
@@ -95,14 +97,14 @@ export default function MyBookings() {
             </div>
 
             <div className="booking-id-strip">
-              <span className="info-label">BOOKING ID</span>
+              <span className="info-label">{t('bookingId')}</span>
               <strong className="mono-id">{b._id}</strong>
               <button
                 type="button"
                 className="copy-btn small-copy"
                 onClick={() => handleCopy(b._id)}
               >
-                {copiedId === b._id ? 'Copied ✓' : 'Copy ID'}
+                {copiedId === b._id ? t('copied') : t('copyBookingId')}
               </button>
             </div>
 
@@ -111,18 +113,16 @@ export default function MyBookings() {
                 <div key={idx} className="booking-item-row">
                   <span>
                     {item.quantity} ×{' '}
-                    {item.tier === 'meet_greet'
-                      ? 'Meet & Greet'
-                      : item.tier}
+                    {item.tier === 'meet_greet' ? t('meetGreet') : item.tier}
                   </span>
-                  <strong>${item.price?.toLocaleString()} ea</strong>
+                  <strong>${item.price?.toLocaleString()}</strong>
                 </div>
               ))}
             </div>
 
             <div className="booking-card-bottom">
               <strong className="booking-total">
-                Total: ${b.totalAmount?.toLocaleString()}
+                {t('total')}: ${b.totalAmount?.toLocaleString()}
               </strong>
 
               {b.status === 'pending' && (
@@ -130,16 +130,13 @@ export default function MyBookings() {
                   className="btn-outline small-btn"
                   onClick={() => handleCancel(b._id)}
                 >
-                  Cancel Booking
+                  {t('cancelBooking')}
                 </button>
               )}
             </div>
 
             {b.status === 'pending' && (
-              <p className="pending-warning">
-                ⚠ Payment not completed — contact customer support with your
-                Booking ID to finish payment.
-              </p>
+              <p className="pending-warning">{t('paymentPendingNote')}</p>
             )}
           </div>
         ))}
