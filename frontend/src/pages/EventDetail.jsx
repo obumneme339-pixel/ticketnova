@@ -14,7 +14,6 @@ const ZONE_META = {
     score: '8.4 Great Value',
     badgeClass: 'score-emerald',
     price: 500,
-    highlightClass: 'zone-standard',
   },
   premium: {
     label: 'Premium',
@@ -24,7 +23,6 @@ const ZONE_META = {
     score: '8.9 Very Good',
     badgeClass: 'score-emerald',
     price: 1000,
-    highlightClass: 'zone-premium',
   },
   vip: {
     label: 'VIP',
@@ -34,7 +32,6 @@ const ZONE_META = {
     score: '9.5 Excellent',
     badgeClass: 'score-purple',
     price: 3200,
-    highlightClass: 'zone-vip',
   },
   meet_greet: {
     label: 'Meet & Greet',
@@ -44,7 +41,6 @@ const ZONE_META = {
     score: '9.9 Official VIP',
     badgeClass: 'score-gold',
     price: 6200,
-    highlightClass: 'zone-meet',
   },
 };
 
@@ -66,7 +62,10 @@ export default function EventDetail() {
       .get(`/events/${id}`)
       .then((res) => {
         setEvent(res.data.event);
-        setTickets(res.data.tickets || []);
+        const list = res.data.tickets || [];
+        // Sort tickets by price ascending immediately
+        list.sort((a, b) => a.price - b.price);
+        setTickets(list);
       })
       .catch((err) =>
         setError(err.response?.data?.message || 'Could not load event')
@@ -109,14 +108,16 @@ export default function EventDetail() {
       ? tickets
       : tickets.filter((t) => t.tier === selectedTier);
 
+  // Guarantee lowest-price sorting always
+  const sortedTickets = [...filteredTickets].sort(
+    (a, b) => a.price - b.price
+  );
+
   const lowestPrice = tickets.length
     ? Math.min(...tickets.map((t) => t.price))
     : 500;
 
-  // Price shown on map changes with selected zone
-  const activeTierKey =
-    selectedTier !== 'all' ? selectedTier : 'standard';
-
+  const activeTierKey = selectedTier !== 'all' ? selectedTier : 'standard';
   const activeTicketForZone = tickets.find(
     (t) => t.tier === activeTierKey
   );
@@ -128,7 +129,7 @@ export default function EventDetail() {
         ZONE_META[selectedTier]?.price ||
         lowestPrice;
 
-  const listings = filteredTickets.map((tItem) => {
+  const listings = sortedTickets.map((tItem) => {
     const available = Math.max(0, tItem.quantity - tItem.sold);
     const meta = ZONE_META[tItem.tier] || ZONE_META.standard;
 
@@ -238,27 +239,18 @@ export default function EventDetail() {
           </strong>
         </div>
 
-        {/* Clean Interactive Arena Map */}
+        {/* Dynamic Arena Map */}
         <div className="vs-map-box">
           <div className="arena-diagram">
-            {/* Top Standard Ring */}
             <div className="arena-row">
-              <div
-                className={`arena-sec ${
-                  isStandardHighlighted ? 'sec-highlighted-blue' : 'sec-blue'
-                }`}
-              >
-                201
-              </div>
+              <div className="arena-sec sec-blue">201</div>
               <div className="arena-sec sec-blue">202</div>
               <div className="arena-sec sec-blue">203</div>
               <div className="arena-sec sec-blue">204</div>
               <div className="arena-sec sec-blue">205</div>
             </div>
 
-            {/* Middle Stage + Premium + Floor VIP */}
             <div className="arena-middle">
-              {/* Premium Left */}
               <div className="arena-col">
                 <div
                   className={`arena-sec ${
@@ -281,7 +273,6 @@ export default function EventDetail() {
                 </div>
               </div>
 
-              {/* Center Floor */}
               <div className="arena-center">
                 <div className="arena-stage-pill">STAGE</div>
 
@@ -312,7 +303,6 @@ export default function EventDetail() {
                 </div>
               </div>
 
-              {/* Premium Right */}
               <div className="arena-col">
                 <div
                   className={`arena-sec ${
@@ -331,7 +321,6 @@ export default function EventDetail() {
               </div>
             </div>
 
-            {/* Bottom Standard Ring */}
             <div className="arena-row">
               <div className="arena-sec sec-blue">214</div>
               <div className="arena-sec sec-blue">215</div>
@@ -353,20 +342,22 @@ export default function EventDetail() {
               <div className="arena-sec sec-blue">217</div>
             </div>
 
-            {/* Legend */}
             <div className="arena-legend">
               <span>
-                <i className="dot dot-blue" /> Standard ${ZONE_META.standard.price}
+                <i className="dot dot-blue" /> Standard $
+                {ZONE_META.standard.price}
               </span>
               <span>
-                <i className="dot dot-pink" /> Premium ${ZONE_META.premium.price}
+                <i className="dot dot-pink" /> Premium $
+                {ZONE_META.premium.price}
               </span>
               <span>
                 <i className="dot dot-purple" /> VIP ${ZONE_META.vip.price}
               </span>
               {hasMeetGreet && (
                 <span>
-                  <i className="dot dot-gold" /> Meet & Greet ${ZONE_META.meet_greet.price}
+                  <i className="dot dot-gold" /> Meet & Greet $
+                  {ZONE_META.meet_greet.price}
                 </span>
               )}
             </div>
@@ -376,67 +367,71 @@ export default function EventDetail() {
         {/* Listings Header */}
         <div className="vs-listings-top">
           <h2>
-            {listings.length} {listings.length === 1 ? 'listing' : t('listings')}
+            {listings.length}{' '}
+            {listings.length === 1 ? 'listing' : t('listings')}
           </h2>
           <span className="vs-sort-label">{t('lowestPrice')} ↕</span>
         </div>
 
-        {/* Listings */}
+        {/* Listings sorted lowest to highest */}
         <div className="vs-listings">
-          {listings.map((item, idx) => (
-            <div
-              key={item._id}
-              className="vs-listing-row"
-              onClick={() =>
-                navigate(`/checkout/${item._id}?qty=${globalQty}`)
-              }
-            >
-              <div className="vs-thumb-box">
-                <div className="vs-thumb-mini">
-                  <span className="vs-mini-stage" />
-                  <span className="vs-mini-highlight" />
-                </div>
-                <span className="vs-code-tag">{item.code}</span>
-              </div>
+          {listings.map((item, idx) => {
+            const isTrueLowest =
+              idx === 0 && selectedTier === 'all';
 
-              <div className="vs-listing-mid">
-                <h3>{item.section}</h3>
-                <p className="vs-row-line">
-                  {item.row} • {item.available}{' '}
-                  {item.available === 1 ? t('ticket') : t('tickets')}{' '}
-                  <span className="vs-verified-check">✔</span>
-                </p>
-                <p
-                  className={
-                    idx === 0 && selectedTier === 'all'
-                      ? 'vs-lowest-green'
-                      : 'vs-verified-sub'
-                  }
-                >
-                  {idx === 0 && selectedTier === 'all'
-                    ? t('lowestInSection')
-                    : item.tier === 'meet_greet'
-                    ? 'Official VIP Package • Instant Confirmation'
-                    : 'Verified Resale • Instant Delivery'}
-                </p>
-              </div>
+            return (
+              <div
+                key={item._id}
+                className="vs-listing-row"
+                onClick={() =>
+                  navigate(`/checkout/${item._id}?qty=${globalQty}`)
+                }
+              >
+                <div className="vs-thumb-box">
+                  <div className="vs-thumb-mini">
+                    <span className="vs-mini-stage" />
+                    <span className="vs-mini-highlight" />
+                  </div>
+                  <span className="vs-code-tag">{item.code}</span>
+                </div>
 
-              <div className="vs-listing-right">
-                <div className="vs-score-row">
-                  <span className={`vs-score-pill ${item.badgeClass}`}>
-                    {item.score}
-                  </span>
+                <div className="vs-listing-mid">
+                  <h3>{item.section}</h3>
+                  <p className="vs-row-line">
+                    {item.row} • {item.available}{' '}
+                    {item.available === 1 ? t('ticket') : t('tickets')}{' '}
+                    <span className="vs-verified-check">✔</span>
+                  </p>
+                  <p
+                    className={
+                      isTrueLowest ? 'vs-lowest-green' : 'vs-verified-sub'
+                    }
+                  >
+                    {isTrueLowest
+                      ? 'Lowest Price Available'
+                      : item.tier === 'meet_greet'
+                      ? 'Official VIP Package • Instant Confirmation'
+                      : 'Verified Resale • Instant Delivery'}
+                  </p>
                 </div>
-                <span className="vs-fees-text">{t('feesIncl')}</span>
-                <div className="vs-price-line">
-                  <strong className="vs-price-big">
-                    ${item.price.toLocaleString()}
-                  </strong>
-                  <span className="vs-ea-text">{t('ea')}</span>
+
+                <div className="vs-listing-right">
+                  <div className="vs-score-row">
+                    <span className={`vs-score-pill ${item.badgeClass}`}>
+                      {item.score}
+                    </span>
+                  </div>
+                  <span className="vs-fees-text">{t('feesIncl')}</span>
+                  <div className="vs-price-line">
+                    <strong className="vs-price-big">
+                      ${item.price.toLocaleString()}
+                    </strong>
+                    <span className="vs-ea-text">{t('ea')}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
