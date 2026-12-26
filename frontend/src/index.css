@@ -1654,3 +1654,36 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* ================= LANGUAGE SELECTOR ================= */
+.nav-right-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lang-select {
+  background: var(--bg-soft);
+  color: var(--navy);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-select:focus {
+  border-color: var(--primary);
+}
+
+@media (max-width: 768px) {
+  .nav-right-group {
+    gap: 8px;
+  }
+  .lang-select {
+    padding: 6px 8px;
+    font-size: 12.5px;
+    max-width: 115px;
+  }
+}

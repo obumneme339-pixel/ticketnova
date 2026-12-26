@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import AuthModal from '../components/AuthModal';
 
-// Change these later when your real support email & WhatsApp are ready
+// Change these two lines later when your real support email & WhatsApp are ready
 const SUPPORT_EMAIL = 'support@ticketnova.com';
 const SUPPORT_WHATSAPP = '+1 (800) 555-0199';
 
@@ -14,6 +15,7 @@ export default function Checkout() {
   const qtyFromUrl = Number(searchParams.get('qty')) || 1;
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [ticket, setTicket] = useState(null);
   const [event, setEvent] = useState(null);
@@ -51,7 +53,7 @@ export default function Checkout() {
   if (loading) {
     return (
       <div className="container">
-        <p className="muted-text">Loading ticket details...</p>
+        <p className="muted-text">Loading...</p>
       </div>
     );
   }
@@ -61,7 +63,7 @@ export default function Checkout() {
       <div className="container">
         <p className="error-text">{error || 'Ticket not found'}</p>
         <Link to="/events" className="btn" style={{ marginTop: '12px' }}>
-          Back to Events
+          {t('backToEvents')}
         </Link>
       </div>
     );
@@ -123,7 +125,7 @@ export default function Checkout() {
     setError('');
 
     if (!email.trim()) {
-      setError('Please enter your email address to receive tickets.');
+      setError('Please enter your email address.');
       return;
     }
 
@@ -158,6 +160,15 @@ export default function Checkout() {
       setTimeout(() => setCopiedId(false), 2000);
     }
   };
+
+  const tierLabel =
+    ticket.tier === 'meet_greet'
+      ? t('meetGreet')
+      : ticket.tier === 'vip'
+      ? t('vip')
+      : ticket.tier === 'premium'
+      ? t('premium')
+      : t('standard');
 
   return (
     <div className="vs-page">
@@ -226,24 +237,25 @@ export default function Checkout() {
 
             <div className="vs-section-summary">
               <div>
-                <p className="vs-lowest-green">Lowest Price in Section</p>
+                <p className="vs-lowest-green">{t('lowestPriceSection')}</p>
                 <h1>{sectionName}</h1>
                 <p className="vs-row-super">
-                  {rowName} | <span className="vs-check-badge">✔</span> Super Seller
+                  {rowName} | <span className="vs-check-badge">✔</span>{' '}
+                  {t('superSeller')}
                 </p>
                 <Link to={`/events/${event._id}`} className="vs-pink-link">
-                  See all tickets in this section
+                  {t('seeAllTickets')}
                 </Link>
               </div>
 
               <div className="vs-summary-right">
                 <div className="vs-score-box">
-                  <span className="vs-score-num">{scoreText}</span>
-                  <span className="vs-score-word">{scoreLabel}</span>
+                  <span>{scoreText}</span>
+                  <span>{scoreLabel}</span>
                 </div>
-                <p className="vs-fees-small">Fees included</p>
+                <p className="vs-fees-small">{t('feesIncluded')}</p>
                 <div className="vs-summary-price">
-                  ${ticket.price.toLocaleString()} <span>ea</span>
+                  ${ticket.price.toLocaleString()} <span>{t('ea')}</span>
                 </div>
               </div>
             </div>
@@ -253,12 +265,9 @@ export default function Checkout() {
             <div className="vs-value-section">
               <div className="vs-value-header">
                 <span className="vs-score-pill">{scoreText}</span>
-                <h3>Great Value</h3>
+                <h3>{t('greatValue')}</h3>
               </div>
-              <p>
-                Value Score analyzes price trends, fan demand, and available
-                seating so you get the best bang for your buck
-              </p>
+              <p>{t('valueDesc')}</p>
             </div>
 
             <hr className="vs-divider" />
@@ -286,13 +295,14 @@ export default function Checkout() {
             <hr className="vs-divider" />
 
             <div className="vs-delivery-section">
-              <h4>DELIVERY</h4>
+              <h4>{t('delivery')}</h4>
 
               {showEmailStep ? (
-                <form className="vs-email-form" onSubmit={handleConfirmBooking}>
-                  <label htmlFor="receive-email">
-                    Enter your email address to receive tickets:
-                  </label>
+                <form
+                  className="vs-email-form"
+                  onSubmit={handleConfirmBooking}
+                >
+                  <label htmlFor="receive-email">{t('enterEmail')}</label>
                   <input
                     id="receive-email"
                     type="email"
@@ -308,7 +318,9 @@ export default function Checkout() {
                     <span>
                       {quantity} × {sectionName} ({rowName})
                     </span>
-                    <strong>Total: ${total.toLocaleString()}</strong>
+                    <strong>
+                      {t('totalAmount')}: ${total.toLocaleString()}
+                    </strong>
                   </div>
 
                   <div className="vs-bottom-bar">
@@ -320,7 +332,7 @@ export default function Checkout() {
                         {Array.from({ length: maxQty }, (_, i) => i + 1).map(
                           (n) => (
                             <option key={n} value={n}>
-                              {n} {n === 1 ? 'ticket' : 'tickets'}
+                              {n} {n === 1 ? t('ticket') : t('tickets')}
                             </option>
                           )
                         )}
@@ -332,7 +344,7 @@ export default function Checkout() {
                       className="vs-pink-checkout-btn"
                       disabled={submitting}
                     >
-                      {submitting ? 'Confirming...' : 'Confirm Booking'}
+                      {submitting ? t('confirming') : t('confirmBooking')}
                     </button>
                   </div>
                 </form>
@@ -346,7 +358,7 @@ export default function Checkout() {
                       {Array.from({ length: maxQty }, (_, i) => i + 1).map(
                         (n) => (
                           <option key={n} value={n}>
-                            {n} {n === 1 ? 'ticket' : 'tickets'}
+                            {n} {n === 1 ? t('ticket') : t('tickets')}
                           </option>
                         )
                       )}
@@ -358,7 +370,7 @@ export default function Checkout() {
                     className="vs-pink-checkout-btn"
                     onClick={handleCheckoutClick}
                   >
-                    Checkout
+                    {t('checkout')}
                   </button>
                 </div>
               )}
@@ -369,67 +381,67 @@ export default function Checkout() {
             <div className="receipt-header">
               <div>
                 <span className="status-badge status-pending">
-                  PENDING PAYMENT
+                  {t('pendingPayment')}
                 </span>
-                <h2>Booking Created Successfully</h2>
-                <p className="muted-text">
-                  Your reservation is saved as PENDING. No payment has been
-                  charged yet.
-                </p>
+                <h2>{t('bookingSuccess')}</h2>
+                <p className="muted-text">{t('bookingSuccessSub')}</p>
               </div>
             </div>
 
             <div className="booking-id-box">
               <div>
-                <span className="info-label">BOOKING ID</span>
+                <span className="info-label">{t('bookingId')}</span>
                 <div className="booking-id-value">{booking._id}</div>
               </div>
-              <button type="button" className="copy-btn" onClick={handleCopyId}>
-                {copiedId ? 'Copied ✓' : 'Copy Booking ID'}
+              <button
+                type="button"
+                className="copy-btn"
+                onClick={handleCopyId}
+              >
+                {copiedId ? t('copied') : t('copyBookingId')}
               </button>
             </div>
 
             <div className="order-summary-table">
               <div className="summary-row">
-                <span>Event</span>
+                <span>{t('event')}</span>
                 <strong>{event.title}</strong>
               </div>
               <div className="summary-row">
-                <span>Section / Row</span>
+                <span>{t('sectionRow')}</span>
                 <strong>
                   {sectionName} • {rowName}
                 </strong>
               </div>
               <div className="summary-row">
-                <span>Tickets</span>
+                <span>{t('tickets')}</span>
                 <strong>
-                  {quantity} × {ticket.tier} (${ticket.price.toLocaleString()} ea)
+                  {quantity} × {tierLabel} (${ticket.price.toLocaleString()}{' '}
+                  {t('ea')})
                 </strong>
               </div>
               <div className="summary-row">
-                <span>Email to Receive Tickets</span>
+                <span>{t('emailReceive')}</span>
                 <strong>{email}</strong>
               </div>
               <div className="summary-row summary-total">
-                <span>Total Amount</span>
+                <span>{t('totalAmount')}</span>
                 <strong>${booking.totalAmount?.toLocaleString()}</strong>
               </div>
             </div>
 
             <div className="support-message">
-              <h3>Message customer support for payment</h3>
+              <h3>{t('supportTitle')}</h3>
               <p>
-                To complete payment and receive your tickets at{' '}
-                <strong>{email}</strong>, please contact TicketNova customer
-                support and quote your Booking ID above.
+                {t('supportSub')} <strong>{email}</strong>, {t('supportSub2')}
               </p>
               <div className="support-contact-grid">
                 <div className="support-contact-item">
-                  <span className="info-label">EMAIL SUPPORT</span>
+                  <span className="info-label">{t('emailSupport')}</span>
                   <strong>{SUPPORT_EMAIL}</strong>
                 </div>
                 <div className="support-contact-item">
-                  <span className="info-label">WHATSAPP SUPPORT</span>
+                  <span className="info-label">{t('whatsappSupport')}</span>
                   <strong>{SUPPORT_WHATSAPP}</strong>
                 </div>
               </div>
@@ -437,10 +449,10 @@ export default function Checkout() {
 
             <div className="receipt-actions">
               <Link to="/my-bookings" className="btn">
-                View My Bookings
+                {t('viewMyBookings')}
               </Link>
               <Link to="/events" className="btn-outline">
-                Back to Events
+                {t('backToEvents')}
               </Link>
             </div>
           </div>

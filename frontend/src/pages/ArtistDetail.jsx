@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function ArtistDetail() {
   const { slug } = useParams();
+  const { t } = useLanguage();
   const [artist, setArtist] = useState(null);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -26,7 +28,7 @@ export default function ArtistDetail() {
   if (loading) {
     return (
       <div className="container">
-        <p className="muted-text">Loading tour dates...</p>
+        <p className="muted-text">Loading...</p>
       </div>
     );
   }
@@ -36,7 +38,7 @@ export default function ArtistDetail() {
       <div className="container">
         <p className="error-text">{error || 'Artist not found'}</p>
         <Link to="/events" className="btn" style={{ marginTop: '12px' }}>
-          Browse Artists
+          {t('browseArtists')}
         </Link>
       </div>
     );
@@ -49,12 +51,8 @@ export default function ArtistDetail() {
 
   return (
     <div className="vs-page">
-      {/* Top resale notice bar */}
-      <div className="vs-notice-bar">
-        All resale ticket prices may be above or below face value.
-      </div>
+      <div className="vs-notice-bar">{t('resaleNotice')}</div>
 
-      {/* Artist Banner Photo */}
       <div className="artist-hero-banner">
         <img
           src={artist.imageUrl}
@@ -63,20 +61,21 @@ export default function ArtistDetail() {
         />
       </div>
 
-      {/* Artist Title Block */}
       <div className="artist-title-block">
-        <h1>{artist.name} Tickets</h1>
+        <h1>
+          {artist.name} {t('ticketsHeading')}
+        </h1>
         <p className="artist-tour-subtitle">{tourSubtitle}</p>
       </div>
 
       <div className="artist-dates-wrap" id="tour-dates-list">
         <h2 className="artist-dates-heading">
-          {artist.name} Tour Dates
+          {artist.name} {t('tourDates')}
         </h2>
 
         {events.length === 0 ? (
           <div className="empty-box">
-            <p>No upcoming shows listed for {artist.name} right now.</p>
+            <p>No upcoming shows listed right now.</p>
           </div>
         ) : (
           <div className="vs-tour-list">
@@ -116,7 +115,7 @@ export default function ArtistDetail() {
                   <div className="vs-tour-info-col">
                     {idx < 2 && (
                       <span className="vs-deals-pill">
-                        💰 Deals Available
+                        💰 {t('dealsAvailable')}
                       </span>
                     )}
                     <h3>{artist.name}</h3>

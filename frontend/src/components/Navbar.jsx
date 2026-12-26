@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage, LANGUAGES } from '../context/LanguageContext';
 import AuthModal from './AuthModal';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
   const [showModal, setShowModal] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -17,34 +19,50 @@ export default function Navbar() {
           TICKET<span>NOVA</span>
         </Link>
 
-        <button
-          className="menu-toggle"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle menu"
-        >
-          {menuOpen ? '✕' : '☰'}
-        </button>
+        <div className="nav-right-group">
+          {/* Language selector always accessible on mobile & desktop */}
+          <select
+            className="lang-select"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            aria-label={t('language')}
+          >
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+
+          <button
+            className="menu-toggle"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle menu"
+          >
+            {menuOpen ? '✕' : '☰'}
+          </button>
+        </div>
 
         <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
-          <Link to="/" onClick={closeMenu}>Home</Link>
-          <Link to="/events" onClick={closeMenu}>Events</Link>
-          <Link to="/events?category=comedy" onClick={closeMenu}>Comedy</Link>
-          <Link to="/events?category=concerts-and-music" onClick={closeMenu}>Concerts</Link>
-          <Link to="/events?category=sports" onClick={closeMenu}>Sports</Link>
+          <Link to="/" onClick={closeMenu}>{t('home')}</Link>
+          <Link to="/events" onClick={closeMenu}>{t('events')}</Link>
+          <Link to="/events?category=comedy" onClick={closeMenu}>{t('comedy')}</Link>
+          <Link to="/events?category=concerts-and-music" onClick={closeMenu}>{t('concerts')}</Link>
+          <Link to="/events?category=sports" onClick={closeMenu}>{t('sports')}</Link>
 
           {user && (
-            <Link to="/dashboard" onClick={closeMenu}>Dashboard</Link>
+            <Link to="/dashboard" onClick={closeMenu}>{t('dashboard')}</Link>
           )}
           {user && (
-            <Link to="/my-bookings" onClick={closeMenu}>My Bookings</Link>
+            <Link to="/my-bookings" onClick={closeMenu}>{t('myBookings')}</Link>
           )}
 
           {user && (user.role === 'seller' || user.role === 'admin') && (
-            <Link to="/seller" onClick={closeMenu}>Seller</Link>
+            <Link to="/seller" onClick={closeMenu}>{t('seller')}</Link>
           )}
 
           {user && user.role === 'admin' && (
-            <Link to="/admin" onClick={closeMenu}>Admin</Link>
+            <Link to="/admin" onClick={closeMenu}>{t('admin')}</Link>
           )}
 
           {user ? (
@@ -55,7 +73,7 @@ export default function Navbar() {
                 closeMenu();
               }}
             >
-              Logout ({user.name.split(' ')[0]})
+              {t('logout')} ({user.name.split(' ')[0]})
             </button>
           ) : (
             <button
@@ -65,7 +83,7 @@ export default function Navbar() {
                 closeMenu();
               }}
             >
-              Sign In
+              {t('signIn')}
             </button>
           )}
         </div>
