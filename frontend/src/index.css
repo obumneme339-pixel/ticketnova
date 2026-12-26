@@ -1866,3 +1866,55 @@ textarea:focus {
   color: #451a03 !important;
   border: 2px solid #fde68a !important;
 }
+
+/* ================= SEPARATE ZONE SELECTOR PILLS ================= */
+.zone-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.zone-pill {
+  background: var(--surface);
+  color: var(--text-soft);
+  border: 1px solid var(--border-strong);
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.zone-pill.blue { border-color: #60a5fa; color: #bfdbfe; }
+.zone-pill.pink { border-color: #f472b6; color: #fbcfe8; }
+.zone-pill.purple { border-color: #a78bfa; color: #ddd6fe; }
+.zone-pill.gold { border-color: #fbbf24; color: #fde68a; }
+
+.zone-pill.active,
+.zone-pill.blue.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+}
+
+.zone-pill.pink.active {
+  background: #db2777;
+  border-color: #db2777;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(219, 39, 119, 0.35);
+}
+
+.zone-pill.purple.active {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(124, 58, 237, 0.35);
+}
+
+.zone-pill.gold.active {
+  background: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.35);
+}

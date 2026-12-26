@@ -13,7 +13,7 @@ const ZONE_META = {
     rowName: 'Row 22',
     score: '8.4 Great Value',
     badgeClass: 'score-emerald',
-    price: 500,
+    defaultPrice: 500,
   },
   premium: {
     label: 'Premium',
@@ -22,7 +22,7 @@ const ZONE_META = {
     rowName: 'Row 9',
     score: '8.9 Very Good',
     badgeClass: 'score-emerald',
-    price: 1000,
+    defaultPrice: 1000,
   },
   vip: {
     label: 'VIP',
@@ -31,7 +31,7 @@ const ZONE_META = {
     rowName: 'Row A',
     score: '9.5 Excellent',
     badgeClass: 'score-purple',
-    price: 3200,
+    defaultPrice: 3200,
   },
   meet_greet: {
     label: 'Meet & Greet',
@@ -40,7 +40,7 @@ const ZONE_META = {
     rowName: 'Official Package',
     score: '9.9 Official VIP',
     badgeClass: 'score-gold',
-    price: 6200,
+    defaultPrice: 6200,
   },
 };
 
@@ -62,9 +62,9 @@ export default function EventDetail() {
       .get(`/events/${id}`)
       .then((res) => {
         setEvent(res.data.event);
-        const list = res.data.tickets || [];
-        // Sort tickets by price ascending immediately
-        list.sort((a, b) => a.price - b.price);
+        const list = [...(res.data.tickets || [])].sort(
+          (a, b) => a.price - b.price
+        );
         setTickets(list);
       })
       .catch((err) =>
@@ -103,52 +103,60 @@ export default function EventDetail() {
 
   const hasMeetGreet = tickets.some((t) => t.tier === 'meet_greet');
 
+  const getTicketForTier = (tierKey) =>
+    tickets.find((t) => t.tier === tierKey);
+
+  const standardTicket = getTicketForTier('standard');
+  const premiumTicket = getTicketForTier('premium');
+  const vipTicket = getTicketForTier('vip');
+  const meetTicket = getTicketForTier('meet_greet');
+
+  const standardPrice = standardTicket?.price || 500;
+  const premiumPrice = premiumTicket?.price || 1000;
+  const vipPrice = vipTicket?.price || 3200;
+  const meetPrice = meetTicket?.price || 6200;
+
+  const lowestPrice = tickets.length
+    ? Math.min(...tickets.map((t) => t.price))
+    : standardPrice;
+
+  const activePrice =
+    selectedTier === 'standard'
+      ? standardPrice
+      : selectedTier === 'premium'
+      ? premiumPrice
+      : selectedTier === 'vip'
+      ? vipPrice
+      : selectedTier === 'meet_greet'
+      ? meetPrice
+      : lowestPrice;
+
   const filteredTickets =
     selectedTier === 'all'
       ? tickets
       : tickets.filter((t) => t.tier === selectedTier);
 
-  // Guarantee lowest-price sorting always
-  const sortedTickets = [...filteredTickets].sort(
-    (a, b) => a.price - b.price
-  );
+  const listings = [...filteredTickets]
+    .sort((a, b) => a.price - b.price)
+    .map((tItem) => {
+      const available = Math.max(0, tItem.quantity - tItem.sold);
+      const meta = ZONE_META[tItem.tier] || ZONE_META.standard;
+      return {
+        ...tItem,
+        available,
+        section: meta.sectionName,
+        row: meta.rowName,
+        code: meta.sectionCode,
+        score: meta.score,
+        badgeClass: meta.badgeClass,
+      };
+    });
 
-  const lowestPrice = tickets.length
-    ? Math.min(...tickets.map((t) => t.price))
-    : 500;
-
-  const activeTierKey = selectedTier !== 'all' ? selectedTier : 'standard';
-  const activeTicketForZone = tickets.find(
-    (t) => t.tier === activeTierKey
-  );
-
-  const activePrice =
-    selectedTier === 'all'
-      ? lowestPrice
-      : activeTicketForZone?.price ||
-        ZONE_META[selectedTier]?.price ||
-        lowestPrice;
-
-  const listings = sortedTickets.map((tItem) => {
-    const available = Math.max(0, tItem.quantity - tItem.sold);
-    const meta = ZONE_META[tItem.tier] || ZONE_META.standard;
-
-    return {
-      ...tItem,
-      available,
-      section: meta.sectionName,
-      row: meta.rowName,
-      code: meta.sectionCode,
-      score: meta.score,
-      badgeClass: meta.badgeClass,
-    };
-  });
-
-  const isStandardHighlighted =
+  const isStandardActive =
     selectedTier === 'all' || selectedTier === 'standard';
-  const isPremiumHighlighted = selectedTier === 'premium';
-  const isVipHighlighted = selectedTier === 'vip';
-  const isMeetHighlighted = selectedTier === 'meet_greet';
+  const isPremiumActive = selectedTier === 'premium';
+  const isVipActive = selectedTier === 'vip';
+  const isMeetActive = selectedTier === 'meet_greet';
 
   return (
     <div className="vs-page">
@@ -181,7 +189,7 @@ export default function EventDetail() {
           <span className="vs-shows-count">1 / 1 {t('shows')}</span>
         </div>
 
-        {/* Filters */}
+        {/* Quantity + Zone selector dropdown */}
         <div className="vs-filter-row">
           <div className="vs-select-wrap active-cyan">
             <select
@@ -201,12 +209,18 @@ export default function EventDetail() {
               value={selectedTier}
               onChange={(e) => setSelectedTier(e.target.value)}
             >
-              <option value="all">{t('zones')}</option>
-              <option value="standard">{t('standard')}</option>
-              <option value="premium">{t('premium')}</option>
-              <option value="vip">{t('vip')}</option>
+              <option value="all">{t('zones')} — All</option>
+              <option value="standard">
+                Standard — ${standardPrice.toLocaleString()}
+              </option>
+              <option value="premium">
+                Premium — ${premiumPrice.toLocaleString()}
+              </option>
+              <option value="vip">VIP — ${vipPrice.toLocaleString()}</option>
               {hasMeetGreet && (
-                <option value="meet_greet">{t('meetGreet')}</option>
+                <option value="meet_greet">
+                  Meet & Greet — ${meetPrice.toLocaleString()}
+                </option>
               )}
             </select>
           </div>
@@ -224,6 +238,48 @@ export default function EventDetail() {
           )}
         </div>
 
+        {/* Separate Clickable Zone Pills */}
+        <div className="zone-pills-row">
+          <button
+            className={`zone-pill ${selectedTier === 'all' ? 'active' : ''}`}
+            onClick={() => setSelectedTier('all')}
+          >
+            All Zones • From ${lowestPrice.toLocaleString()}
+          </button>
+
+          <button
+            className={`zone-pill blue ${selectedTier === 'standard' ? 'active' : ''}`}
+            onClick={() => setSelectedTier('standard')}
+          >
+            Standard ${standardPrice.toLocaleString()}
+          </button>
+
+          <button
+            className={`zone-pill pink ${selectedTier === 'premium' ? 'active' : ''}`}
+            onClick={() => setSelectedTier('premium')}
+          >
+            Premium ${premiumPrice.toLocaleString()}
+          </button>
+
+          <button
+            className={`zone-pill purple ${selectedTier === 'vip' ? 'active' : ''}`}
+            onClick={() => setSelectedTier('vip')}
+          >
+            VIP ${vipPrice.toLocaleString()}
+          </button>
+
+          {hasMeetGreet && (
+            <button
+              className={`zone-pill gold ${
+                selectedTier === 'meet_greet' ? 'active' : ''
+              }`}
+              onClick={() => setSelectedTier('meet_greet')}
+            >
+              Meet & Greet ${meetPrice.toLocaleString()}
+            </button>
+          )}
+        </div>
+
         {/* Fans banner */}
         <div className="vs-fans-banner">
           👁 {326 + listings.length * 41} {t('fansShopping')}
@@ -231,11 +287,13 @@ export default function EventDetail() {
 
         {/* Dynamic Zone Status Bar */}
         <div className="zone-status-bar">
-          <span className="zone-status-label">ACTIVE ZONE</span>
+          <span className="zone-status-label">SELECTED ZONE</span>
           <strong className="zone-status-value">
             {selectedTier === 'all'
-              ? `All Zones — From $${activePrice.toLocaleString()}`
-              : `${ZONE_META[selectedTier]?.label || selectedTier} — $${activePrice.toLocaleString()} ea`}
+              ? `All Zones — From $${lowestPrice.toLocaleString()}`
+              : `${
+                  ZONE_META[selectedTier]?.label || selectedTier
+                } — $${activePrice.toLocaleString()} ea`}
           </strong>
         </div>
 
@@ -254,11 +312,11 @@ export default function EventDetail() {
               <div className="arena-col">
                 <div
                   className={`arena-sec ${
-                    isPremiumHighlighted ? 'sec-highlighted-pink' : 'sec-pink'
+                    isPremiumActive ? 'sec-highlighted-pink' : 'sec-pink'
                   }`}
                 >
                   106
-                  {isPremiumHighlighted && (
+                  {isPremiumActive && (
                     <span className="arena-price-badge">
                       ${activePrice.toLocaleString()}
                     </span>
@@ -266,7 +324,7 @@ export default function EventDetail() {
                 </div>
                 <div
                   className={`arena-sec ${
-                    isPremiumHighlighted ? 'sec-highlighted-pink' : 'sec-pink'
+                    isPremiumActive ? 'sec-highlighted-pink' : 'sec-pink'
                   }`}
                 >
                   107
@@ -278,42 +336,44 @@ export default function EventDetail() {
 
                 <div
                   className={`arena-floor-box ${
-                    isVipHighlighted ? 'sec-highlighted-vip' : ''
+                    isVipActive ? 'sec-highlighted-vip' : ''
                   }`}
                 >
                   FLOOR VIP
-                  {isVipHighlighted && (
+                  {isVipActive && (
                     <span className="arena-price-badge badge-vip">
                       ${activePrice.toLocaleString()}
                     </span>
                   )}
                 </div>
 
-                <div
-                  className={`arena-meet-box ${
-                    isMeetHighlighted ? 'sec-highlighted-gold' : ''
-                  }`}
-                >
-                  MEET & GREET
-                  {isMeetHighlighted && (
-                    <span className="arena-price-badge badge-gold">
-                      ${activePrice.toLocaleString()}
-                    </span>
-                  )}
-                </div>
+                {hasMeetGreet && (
+                  <div
+                    className={`arena-meet-box ${
+                      isMeetActive ? 'sec-highlighted-gold' : ''
+                    }`}
+                  >
+                    MEET & GREET
+                    {isMeetActive && (
+                      <span className="arena-price-badge badge-gold">
+                        ${activePrice.toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="arena-col">
                 <div
                   className={`arena-sec ${
-                    isPremiumHighlighted ? 'sec-highlighted-pink' : 'sec-pink'
+                    isPremiumActive ? 'sec-highlighted-pink' : 'sec-pink'
                   }`}
                 >
                   108
                 </div>
                 <div
                   className={`arena-sec ${
-                    isPremiumHighlighted ? 'sec-highlighted-pink' : 'sec-pink'
+                    isPremiumActive ? 'sec-highlighted-pink' : 'sec-pink'
                   }`}
                 >
                   109
@@ -326,13 +386,11 @@ export default function EventDetail() {
               <div className="arena-sec sec-blue">215</div>
               <div
                 className={`arena-sec ${
-                  isStandardHighlighted
-                    ? 'sec-highlighted-blue'
-                    : 'sec-blue'
+                  isStandardActive ? 'sec-highlighted-blue' : 'sec-blue'
                 }`}
               >
                 213
-                {isStandardHighlighted && (
+                {isStandardActive && (
                   <span className="arena-price-badge">
                     ${activePrice.toLocaleString()}
                   </span>
@@ -345,19 +403,19 @@ export default function EventDetail() {
             <div className="arena-legend">
               <span>
                 <i className="dot dot-blue" /> Standard $
-                {ZONE_META.standard.price}
+                {standardPrice.toLocaleString()}
               </span>
               <span>
                 <i className="dot dot-pink" /> Premium $
-                {ZONE_META.premium.price}
+                {premiumPrice.toLocaleString()}
               </span>
               <span>
-                <i className="dot dot-purple" /> VIP ${ZONE_META.vip.price}
+                <i className="dot dot-purple" /> VIP ${vipPrice.toLocaleString()}
               </span>
               {hasMeetGreet && (
                 <span>
                   <i className="dot dot-gold" /> Meet & Greet $
-                  {ZONE_META.meet_greet.price}
+                  {meetPrice.toLocaleString()}
                 </span>
               )}
             </div>
@@ -369,69 +427,77 @@ export default function EventDetail() {
           <h2>
             {listings.length}{' '}
             {listings.length === 1 ? 'listing' : t('listings')}
+            {selectedTier !== 'all'
+              ? ` • ${ZONE_META[selectedTier]?.label}`
+              : ''}
           </h2>
           <span className="vs-sort-label">{t('lowestPrice')} ↕</span>
         </div>
 
-        {/* Listings sorted lowest to highest */}
+        {/* Listings */}
         <div className="vs-listings">
-          {listings.map((item, idx) => {
-            const isTrueLowest =
-              idx === 0 && selectedTier === 'all';
+          {listings.length === 0 ? (
+            <div className="empty-box">
+              No tickets currently available in this zone.
+            </div>
+          ) : (
+            listings.map((item, idx) => {
+              const isTrueLowest = idx === 0 && selectedTier === 'all';
 
-            return (
-              <div
-                key={item._id}
-                className="vs-listing-row"
-                onClick={() =>
-                  navigate(`/checkout/${item._id}?qty=${globalQty}`)
-                }
-              >
-                <div className="vs-thumb-box">
-                  <div className="vs-thumb-mini">
-                    <span className="vs-mini-stage" />
-                    <span className="vs-mini-highlight" />
+              return (
+                <div
+                  key={item._id}
+                  className="vs-listing-row"
+                  onClick={() =>
+                    navigate(`/checkout/${item._id}?qty=${globalQty}`)
+                  }
+                >
+                  <div className="vs-thumb-box">
+                    <div className="vs-thumb-mini">
+                      <span className="vs-mini-stage" />
+                      <span className="vs-mini-highlight" />
+                    </div>
+                    <span className="vs-code-tag">{item.code}</span>
                   </div>
-                  <span className="vs-code-tag">{item.code}</span>
-                </div>
 
-                <div className="vs-listing-mid">
-                  <h3>{item.section}</h3>
-                  <p className="vs-row-line">
-                    {item.row} • {item.available}{' '}
-                    {item.available === 1 ? t('ticket') : t('tickets')}{' '}
-                    <span className="vs-verified-check">✔</span>
-                  </p>
-                  <p
-                    className={
-                      isTrueLowest ? 'vs-lowest-green' : 'vs-verified-sub'
-                    }
-                  >
-                    {isTrueLowest
-                      ? 'Lowest Price Available'
-                      : item.tier === 'meet_greet'
-                      ? 'Official VIP Package • Instant Confirmation'
-                      : 'Verified Resale • Instant Delivery'}
-                  </p>
-                </div>
+                  <div className="vs-listing-mid">
+                    <h3>{item.section}</h3>
+                    <p className="vs-row-line">
+                      {item.row} • {item.available}{' '}
+                      {item.available === 1 ? t('ticket') : t('tickets')}{' '}
+                      <span className="vs-verified-check">✔</span>
+                    </p>
+                    <p
+                      className={
+                        isTrueLowest ? 'vs-lowest-green' : 'vs-verified-sub'
+                      }
+                    >
+                      {isTrueLowest
+                        ? 'Lowest Price Available'
+                        : item.tier === 'meet_greet'
+                        ? 'Official VIP Package • Instant Confirmation'
+                        : 'Verified Resale • Instant Delivery'}
+                    </p>
+                  </div>
 
-                <div className="vs-listing-right">
-                  <div className="vs-score-row">
-                    <span className={`vs-score-pill ${item.badgeClass}`}>
-                      {item.score}
-                    </span>
-                  </div>
-                  <span className="vs-fees-text">{t('feesIncl')}</span>
-                  <div className="vs-price-line">
-                    <strong className="vs-price-big">
-                      ${item.price.toLocaleString()}
-                    </strong>
-                    <span className="vs-ea-text">{t('ea')}</span>
+                  <div className="vs-listing-right">
+                    <div className="vs-score-row">
+                      <span className={`vs-score-pill ${item.badgeClass}`}>
+                        {item.score}
+                      </span>
+                    </div>
+                    <span className="vs-fees-text">{t('feesIncl')}</span>
+                    <div className="vs-price-line">
+                      <strong className="vs-price-big">
+                        ${item.price.toLocaleString()}
+                      </strong>
+                      <span className="vs-ea-text">{t('ea')}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
       </div>
     </div>

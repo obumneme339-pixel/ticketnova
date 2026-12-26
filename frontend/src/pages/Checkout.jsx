@@ -74,14 +74,38 @@ export default function Checkout() {
 
   const tierMeta =
     ticket.tier === 'meet_greet'
-      ? { sectionName: 'Backstage Meet & Greet', rowName: 'Official Package', scoreText: '9.9', scoreLabel: 'Official VIP' }
+      ? {
+          sectionName: 'Backstage Meet & Greet',
+          rowName: 'Official Package',
+          scoreText: '9.9',
+          scoreLabel: 'Official VIP',
+          subtitle: 'Official VIP Package • Instant Confirmation',
+        }
       : ticket.tier === 'vip'
-      ? { sectionName: 'Floor VIP', rowName: 'Row A', scoreText: '9.5', scoreLabel: 'Excellent' }
+      ? {
+          sectionName: 'Floor VIP',
+          rowName: 'Row A',
+          scoreText: '9.5',
+          scoreLabel: 'Excellent',
+          subtitle: 'Premium Floor Experience',
+        }
       : ticket.tier === 'premium'
-      ? { sectionName: 'Lower Level Premium', rowName: 'Row 9', scoreText: '8.9', scoreLabel: 'Very Good' }
-      : { sectionName: 'Upper Level Standard', rowName: 'Row 22', scoreText: '8.4', scoreLabel: 'Great Value' };
+      ? {
+          sectionName: 'Lower Level Premium',
+          rowName: 'Row 9',
+          scoreText: '8.9',
+          scoreLabel: 'Very Good',
+          subtitle: 'Lower Level Priority Seating',
+        }
+      : {
+          sectionName: 'Upper Level Standard',
+          rowName: 'Row 22',
+          scoreText: '8.4',
+          scoreLabel: 'Great Value',
+          subtitle: 'Best Available Standard Seating',
+        };
 
-  const { sectionName, rowName, scoreText, scoreLabel } = tierMeta;
+  const { sectionName, rowName, scoreText, scoreLabel, subtitle } = tierMeta;
 
   const formattedDate = new Date(event.date).toLocaleString('en-US', {
     weekday: 'short',
@@ -164,7 +188,6 @@ export default function Checkout() {
       <div className="vs-container">
         {!booking ? (
           <>
-            {/* Top Active Zone Price Bar */}
             <div className="zone-status-bar">
               <span className="zone-status-label">SELECTED ZONE</span>
               <strong className="zone-status-value">
@@ -172,7 +195,6 @@ export default function Checkout() {
               </strong>
             </div>
 
-            {/* Arena Map with dynamic highlight */}
             <div className="vs-checkout-top">
               <button
                 className="vs-square-back"
@@ -183,7 +205,11 @@ export default function Checkout() {
 
               <div className="arena-diagram" style={{ marginTop: '18px' }}>
                 <div className="arena-row">
-                  <div className={`arena-sec ${isStandard ? 'sec-highlighted-blue' : 'sec-blue'}`}>
+                  <div
+                    className={`arena-sec ${
+                      isStandard ? 'sec-highlighted-blue' : 'sec-blue'
+                    }`}
+                  >
                     201
                     {isStandard && (
                       <span className="arena-price-badge">
@@ -198,7 +224,11 @@ export default function Checkout() {
 
                 <div className="arena-middle">
                   <div className="arena-col">
-                    <div className={`arena-sec ${isPremium ? 'sec-highlighted-pink' : 'sec-pink'}`}>
+                    <div
+                      className={`arena-sec ${
+                        isPremium ? 'sec-highlighted-pink' : 'sec-pink'
+                      }`}
+                    >
                       106
                       {isPremium && (
                         <span className="arena-price-badge">
@@ -206,14 +236,22 @@ export default function Checkout() {
                         </span>
                       )}
                     </div>
-                    <div className={`arena-sec ${isPremium ? 'sec-highlighted-pink' : 'sec-pink'}`}>
+                    <div
+                      className={`arena-sec ${
+                        isPremium ? 'sec-highlighted-pink' : 'sec-pink'
+                      }`}
+                    >
                       107
                     </div>
                   </div>
 
                   <div className="arena-center">
                     <div className="arena-stage-pill">STAGE</div>
-                    <div className={`arena-floor-box ${isVip ? 'sec-highlighted-vip' : ''}`}>
+                    <div
+                      className={`arena-floor-box ${
+                        isVip ? 'sec-highlighted-vip' : ''
+                      }`}
+                    >
                       FLOOR VIP
                       {isVip && (
                         <span className="arena-price-badge badge-vip">
@@ -221,7 +259,11 @@ export default function Checkout() {
                         </span>
                       )}
                     </div>
-                    <div className={`arena-meet-box ${isMeet ? 'sec-highlighted-gold' : ''}`}>
+                    <div
+                      className={`arena-meet-box ${
+                        isMeet ? 'sec-highlighted-gold' : ''
+                      }`}
+                    >
                       MEET & GREET
                       {isMeet && (
                         <span className="arena-price-badge badge-gold">
@@ -232,10 +274,18 @@ export default function Checkout() {
                   </div>
 
                   <div className="arena-col">
-                    <div className={`arena-sec ${isPremium ? 'sec-highlighted-pink' : 'sec-pink'}`}>
+                    <div
+                      className={`arena-sec ${
+                        isPremium ? 'sec-highlighted-pink' : 'sec-pink'
+                      }`}
+                    >
                       108
                     </div>
-                    <div className={`arena-sec ${isPremium ? 'sec-highlighted-pink' : 'sec-pink'}`}>
+                    <div
+                      className={`arena-sec ${
+                        isPremium ? 'sec-highlighted-pink' : 'sec-pink'
+                      }`}
+                    >
                       109
                     </div>
                   </div>
@@ -244,7 +294,11 @@ export default function Checkout() {
                 <div className="arena-row">
                   <div className="arena-sec sec-blue">214</div>
                   <div className="arena-sec sec-blue">215</div>
-                  <div className={`arena-sec ${isStandard ? 'sec-highlighted-blue' : 'sec-blue'}`}>
+                  <div
+                    className={`arena-sec ${
+                      isStandard ? 'sec-highlighted-blue' : 'sec-blue'
+                    }`}
+                  >
                     213
                   </div>
                   <div className="arena-sec sec-blue">216</div>
@@ -252,18 +306,9 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* Section Summary */}
             <div className="vs-section-summary">
               <div>
-                <p className="vs-lowest-green">
-                  {ticket.tier === 'meet_greet'
-                    ? 'Official VIP Package'
-                    : ticket.tier === 'vip'
-                    ? 'Premium Floor Experience'
-                    : ticket.tier === 'premium'
-                    ? 'Lower Level Priority Seating'
-                    : 'Best Available Standard Seating'}
-                </p>
+                <p className="vs-lowest-green">{subtitle}</p>
                 <h1>{sectionName}</h1>
                 <p className="vs-row-super">
                   {rowName} | <span className="vs-check-badge">✔</span>{' '}
@@ -290,9 +335,15 @@ export default function Checkout() {
 
             <div className="vs-value-section">
               <div className="vs-value-header">
-                <span className={`vs-score-pill ${
-                  isMeet ? 'score-gold' : isVip ? 'score-purple' : 'score-emerald'
-                }`}>
+                <span
+                  className={`vs-score-pill ${
+                    isMeet
+                      ? 'score-gold'
+                      : isVip
+                      ? 'score-purple'
+                      : 'score-emerald'
+                  }`}
+                >
                   {scoreText} {scoreLabel}
                 </span>
               </div>
@@ -406,7 +457,6 @@ export default function Checkout() {
             </div>
           </>
         ) : (
-          /* PROFESSIONAL DETAILED RECEIPT */
           <div className="receipt-card">
             <div className="receipt-header">
               <div>
@@ -466,7 +516,9 @@ export default function Checkout() {
 
               <div className="receipt-item">
                 <span className="info-label">UNIT PRICE</span>
-                <strong>${ticket.price.toLocaleString()} {t('ea')}</strong>
+                <strong>
+                  ${ticket.price.toLocaleString()} {t('ea')}
+                </strong>
               </div>
 
               <div className="receipt-item">
@@ -498,11 +550,16 @@ export default function Checkout() {
                 </div>
                 <div className="payment-step">
                   <span className="step-num">2</span>
-                  <span>Message TicketNova Support via WhatsApp, Email, or Telegram</span>
+                  <span>
+                    Message TicketNova Support via WhatsApp, Email, or Telegram
+                  </span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">3</span>
-                  <span>Once payment is verified, your tickets will be confirmed & sent to your email</span>
+                  <span>
+                    Once payment is verified, your tickets will be confirmed &
+                    sent to your email
+                  </span>
                 </div>
               </div>
 

@@ -7,7 +7,6 @@ const Category = require('../models/Category');
 const getEvents = async (req, res) => {
   try {
     const filter = { date: { $gte: new Date() } };
-
     if (req.query.featured === 'true') filter.featured = true;
     if (req.query.search) {
       filter.title = { $regex: req.query.search, $options: 'i' };
@@ -57,7 +56,8 @@ const getEventById = async (req, res) => {
       return res.status(404).json({ message: 'Event not found' });
     }
 
-    const tickets = await Ticket.find({ event: event._id });
+    // Sort tickets lowest price first
+    const tickets = await Ticket.find({ event: event._id }).sort({ price: 1 });
 
     const visibleTickets = tickets.filter(
       (t) => t.tier !== 'meet_greet' || t.isAuthorized === true
@@ -69,12 +69,10 @@ const getEventById = async (req, res) => {
   }
 };
 
-// POST /api/events (admin or seller)
-// Accepts optional `tickets` array to create ticket tiers in one step
+// POST /api/events
 const createEvent = async (req, res) => {
   try {
     const eventData = { ...req.body };
-
     if (req.user.role === 'seller') {
       eventData.seller = req.user._id;
     }
@@ -105,7 +103,7 @@ const createEvent = async (req, res) => {
   }
 };
 
-// PUT /api/events/:id (admin or seller)
+// PUT /api/events/:id
 const updateEvent = async (req, res) => {
   try {
     const event = await Event.findByIdAndUpdate(req.params.id, req.body, {
