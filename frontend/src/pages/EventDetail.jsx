@@ -23,7 +23,6 @@ export default function EventDetail() {
         const list = res.data.tickets || [];
         setTickets(list);
 
-        // Default each listing to the currently selected globalQty if available
         const initial = {};
         list.forEach((t) => {
           const avail = t.quantity - t.sold;
@@ -94,134 +93,109 @@ export default function EventDetail() {
         ← Back to {event.artist?.name || 'Artist'}
       </Link>
 
-      {/* Event Header */}
-      <div className="event-top-header">
-        <div>
-          <span className="badge">{event.category?.name || 'Live Event'}</span>
-          <h1>{event.artist?.name || event.title}</h1>
-          <p className="event-subline">
-            {event.title} • {event.venue?.name}, {event.venue?.city}
-          </p>
-          <div className="event-date-row">
-            <span className="show-count-pill">{formattedDate}</span>
-            <span className="show-count-pill">Verified Resale Marketplace</span>
+      {/* Top Event Banner + Ticket Selection Form */}
+      <div className="booking-form-card">
+        <div className="booking-form-top">
+          <div>
+            <span className="badge">{event.category?.name || 'Live Event'}</span>
+            <h1>{event.artist?.name || event.title}</h1>
+            <p className="event-subline">{event.title}</p>
+          </div>
+          <div className="booking-form-price-tag">
+            <span className="fees-label">Tickets from</span>
+            <strong>
+              $
+              {tickets.length
+                ? Math.min(...tickets.map((t) => t.price)).toLocaleString()
+                : '500'}
+            </strong>
+          </div>
+        </div>
+
+        <div className="booking-form-meta">
+          <div className="meta-chip">
+            <span className="meta-chip-label">DATE & TIME</span>
+            <strong>{formattedDate}</strong>
+          </div>
+          <div className="meta-chip">
+            <span className="meta-chip-label">VENUE</span>
+            <strong>
+              {event.venue?.name} • {event.venue?.city}
+            </strong>
+          </div>
+          {event.venue?.address && (
+            <div className="meta-chip">
+              <span className="meta-chip-label">ADDRESS</span>
+              <strong>{event.venue.address}</strong>
+            </div>
+          )}
+        </div>
+
+        {/* Ticket selection controls at top */}
+        <div className="booking-form-controls">
+          <div className="form-control-group">
+            <label htmlFor="global-qty">Number of Tickets</label>
+            <select
+              id="global-qty"
+              value={globalQty}
+              onChange={(e) => handleGlobalQtyChange(e.target.value)}
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? 'Ticket' : 'Tickets'}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-control-group" style={{ flex: 2 }}>
+            <label>Ticket Tier Filter</label>
+            <div className="filter-row" style={{ margin: 0 }}>
+              <button
+                className={`cat-btn ${selectedTier === 'all' ? 'active' : ''}`}
+                onClick={() => setSelectedTier('all')}
+              >
+                All Tickets
+              </button>
+              <button
+                className={`cat-btn ${selectedTier === 'standard' ? 'active' : ''}`}
+                onClick={() => setSelectedTier('standard')}
+              >
+                Standard
+              </button>
+              <button
+                className={`cat-btn ${selectedTier === 'premium' ? 'active' : ''}`}
+                onClick={() => setSelectedTier('premium')}
+              >
+                Premium
+              </button>
+              <button
+                className={`cat-btn ${selectedTier === 'vip' ? 'active' : ''}`}
+                onClick={() => setSelectedTier('vip')}
+              >
+                VIP
+              </button>
+              {hasMeetGreet && (
+                <button
+                  className={`cat-btn ${
+                    selectedTier === 'meet_greet' ? 'active' : ''
+                  }`}
+                  onClick={() => setSelectedTier('meet_greet')}
+                >
+                  Meet & Greet
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Filters + Global Quantity Selector */}
-      <div className="listing-toolbar">
-        <div className="filter-row" style={{ margin: 0 }}>
-          <button
-            className={`cat-btn ${selectedTier === 'all' ? 'active' : ''}`}
-            onClick={() => setSelectedTier('all')}
-          >
-            All Tickets
-          </button>
-          <button
-            className={`cat-btn ${selectedTier === 'standard' ? 'active' : ''}`}
-            onClick={() => setSelectedTier('standard')}
-          >
-            Standard
-          </button>
-          <button
-            className={`cat-btn ${selectedTier === 'premium' ? 'active' : ''}`}
-            onClick={() => setSelectedTier('premium')}
-          >
-            Premium
-          </button>
-          <button
-            className={`cat-btn ${selectedTier === 'vip' ? 'active' : ''}`}
-            onClick={() => setSelectedTier('vip')}
-          >
-            VIP
-          </button>
-          {hasMeetGreet && (
-            <button
-              className={`cat-btn ${
-                selectedTier === 'meet_greet' ? 'active' : ''
-              }`}
-              onClick={() => setSelectedTier('meet_greet')}
-            >
-              Meet & Greet
-            </button>
-          )}
-        </div>
-
-        <div className="qty-toolbar-box">
-          <label htmlFor="global-qty">Tickets:</label>
-          <select
-            id="global-qty"
-            className="toolbar-qty-select"
-            value={globalQty}
-            onChange={(e) => handleGlobalQtyChange(e.target.value)}
-          >
-            {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
-              <option key={n} value={n}>
-                {n} {n === 1 ? 'Ticket' : 'Tickets'}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Professional Arena Map */}
-      <div className="arena-map">
-        <div className="arena-map-top">
-          <span className="arena-map-label">{event.venue?.name}</span>
-          <span className="arena-map-city">{event.venue?.city}</span>
-        </div>
-
-        <div className="arena-stage">STAGE</div>
-
-        <div className="arena-floor-row">
-          <div className="arena-floor-pit">FLOOR • VIP PIT</div>
-          <div className="arena-floor-side">MIX DESK</div>
-        </div>
-
-        <div className="arena-bowl-grid">
-          <div className="arena-zone upper">201</div>
-          <div className="arena-zone upper">202</div>
-          <div className="arena-zone upper">203</div>
-          <div className="arena-zone upper">204</div>
-
-          <div className="arena-zone premium">105</div>
-          <div className="arena-zone premium">106</div>
-          <div className="arena-zone premium">107</div>
-          <div className="arena-zone premium">108</div>
-
-          <div className="arena-zone vip">VIP 1</div>
-          <div className="arena-zone standard highlighted">213</div>
-          <div className="arena-zone standard">214</div>
-          <div className="arena-zone standard">215</div>
-
-          <div className="arena-zone upper">209</div>
-          <div className="arena-zone upper">210</div>
-          <div className="arena-zone upper">211</div>
-          <div className="arena-zone upper">212</div>
-
-          {hasMeetGreet && (
-            <div className="arena-zone meetgreet">MEET & GREET</div>
-          )}
-        </div>
-
-        <div className="arena-legend">
-          <span><i className="legend-dot dot-standard" /> Standard</span>
-          <span><i className="legend-dot dot-premium" /> Premium</span>
-          <span><i className="legend-dot dot-vip" /> VIP</span>
-          {hasMeetGreet && (
-            <span><i className="legend-dot dot-meet" /> Meet & Greet</span>
-          )}
-          <span><i className="legend-dot dot-selected" /> Best Available</span>
-        </div>
-      </div>
-
       {/* Listings Header */}
-      <div className="listings-header">
+      <div className="listings-header" style={{ marginTop: '24px' }}>
         <div>
-          <h2>{filteredTickets.length} verified listings</h2>
+          <h2>{filteredTickets.length} verified listings available</h2>
           <p className="muted-text">
-            Select your quantity and choose a section below
+            Choose a tier below — quantity is set to {globalQty}
           </p>
         </div>
         <span className="listings-sort">Lowest Price First</span>
@@ -232,7 +206,7 @@ export default function EventDetail() {
         {filteredTickets.map((t, idx) => {
           const available = t.quantity - t.sold;
           const selectedQty = Math.min(
-            quantities[t._id] || 1,
+            quantities[t._id] || globalQty,
             Math.max(1, available)
           );
           const totalForTier = t.price * selectedQty;
@@ -282,7 +256,6 @@ export default function EventDetail() {
 
           return (
             <div key={t._id} className="listing-card-prof">
-              {/* Left: Section info */}
               <div className="listing-prof-left">
                 <div className={`section-tile ${tierClass}`}>
                   <span>{sectionCode}</span>
@@ -301,12 +274,11 @@ export default function EventDetail() {
                   <h3>{sectionName}</h3>
                   <p className="listing-row-meta">
                     {rowName} • {available}{' '}
-                    {available === 1 ? 'ticket' : 'tickets'} left
+                    {available === 1 ? 'ticket' : 'tickets'} available
                   </p>
                 </div>
               </div>
 
-              {/* Right: Quantity + Price + Select */}
               <div className="listing-prof-right">
                 <div className="price-block">
                   <span className="fees-label">Fees Included</span>
