@@ -5,7 +5,6 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import AuthModal from '../components/AuthModal';
 
-// Change these later when your real support email, WhatsApp & Telegram are ready
 const SUPPORT_EMAIL = 'support@ticketnova.com';
 const SUPPORT_WHATSAPP = '+1 (800) 555-0199';
 const SUPPORT_TELEGRAM = '@TicketNovaSupport';
@@ -73,41 +72,35 @@ export default function Checkout() {
   const available = Math.max(0, ticket.quantity - ticket.sold);
   const maxQty = Math.min(10, Math.max(1, available));
 
-  const sectionName =
-    ticket.tier === 'meet_greet'
-      ? 'Backstage Meet & Greet'
-      : ticket.tier === 'vip'
-      ? 'Floor VIP'
-      : ticket.tier === 'premium'
-      ? 'Lower Level Premium'
-      : 'Upper Level Standard';
+  const isStandard = ticket.tier === 'standard';
+  const isPremium = ticket.tier === 'premium';
+  const isVip = ticket.tier === 'vip';
+  const isMeet = ticket.tier === 'meet_greet';
 
-  const rowName =
-    ticket.tier === 'meet_greet'
-      ? 'Official Package'
-      : ticket.tier === 'vip'
-      ? 'Row A'
-      : ticket.tier === 'premium'
-      ? 'Row 9'
-      : 'Row 22';
+  const sectionName = isMeet
+    ? 'Backstage Meet & Greet'
+    : isVip
+    ? 'Floor VIP'
+    : isPremium
+    ? 'Lower Level Premium'
+    : 'Upper Level Standard';
 
-  const scoreText =
-    ticket.tier === 'meet_greet'
-      ? '9.9'
-      : ticket.tier === 'vip'
-      ? '9.5'
-      : ticket.tier === 'premium'
-      ? '8.9'
-      : '8.4';
+  const rowName = isMeet
+    ? 'Official Package'
+    : isVip
+    ? 'Row A'
+    : isPremium
+    ? 'Row 9'
+    : 'Row 22';
 
-  const scoreLabel =
-    ticket.tier === 'meet_greet'
-      ? 'Official VIP'
-      : ticket.tier === 'vip'
-      ? 'Excellent'
-      : ticket.tier === 'premium'
-      ? 'Very Good'
-      : 'Great Value';
+  const scoreText = isMeet ? '9.9' : isVip ? '9.5' : isPremium ? '8.9' : '8.4';
+  const scoreLabel = isMeet
+    ? 'Official VIP'
+    : isVip
+    ? 'Excellent'
+    : isPremium
+    ? 'Very Good'
+    : 'Great Value';
 
   const formattedDate = new Date(event.date).toLocaleString('en-US', {
     weekday: 'short',
@@ -118,16 +111,16 @@ export default function Checkout() {
     minute: '2-digit',
   });
 
-  const tierLabel =
-    ticket.tier === 'meet_greet'
-      ? t('meetGreet')
-      : ticket.tier === 'vip'
-      ? t('vip')
-      : ticket.tier === 'premium'
-      ? t('premium')
-      : t('standard');
+  const tierLabel = isMeet
+    ? t('meetGreet')
+    : isVip
+    ? t('vip')
+    : isPremium
+    ? t('premium')
+    : t('standard');
 
   const total = ticket.price * quantity;
+  const activePriceText = `$${ticket.price.toLocaleString()}`;
 
   const handleCheckoutClick = () => {
     setError('');
@@ -141,7 +134,6 @@ export default function Checkout() {
   const handleConfirmBooking = async (e) => {
     e.preventDefault();
     setError('');
-
     if (!email.trim()) {
       setError('Please enter your email address.');
       return;
@@ -185,6 +177,7 @@ export default function Checkout() {
       <div className="vs-container">
         {!booking ? (
           <>
+            {/* Large Dynamic Map */}
             <div className="vs-checkout-top">
               <button
                 className="vs-square-back"
@@ -205,7 +198,16 @@ export default function Checkout() {
 
                 <div className="vs-map-top-row">
                   <div className="vs-sec gray">105</div>
-                  <div className="vs-sec gray">106</div>
+                  <div
+                    className={`vs-sec ${
+                      isPremium ? 'pink-active highlighted-wrap' : 'gray'
+                    }`}
+                  >
+                    {isPremium && (
+                      <span className="vs-price-bubble">{activePriceText}</span>
+                    )}
+                    106
+                  </div>
                   <div className="vs-sec gray">107</div>
                   <div className="vs-sec gray">108</div>
                   <div className="vs-sec gray">109</div>
@@ -213,8 +215,26 @@ export default function Checkout() {
 
                 <div className="vs-map-center-row">
                   <div className="vs-stage-pill">STAGE</div>
-                  <div className="vs-floor-rect">FLOOR</div>
-                  <div className="vs-mix-square">MIX</div>
+                  <div
+                    className={`vs-floor-rect ${
+                      isVip ? 'floor-active highlighted-wrap' : ''
+                    }`}
+                  >
+                    {isVip && (
+                      <span className="vs-price-bubble">{activePriceText}</span>
+                    )}
+                    {isMeet ? 'MEET & GREET' : 'FLOOR'}
+                  </div>
+                  <div
+                    className={`vs-mix-square ${
+                      isMeet ? 'mix-active highlighted-wrap' : ''
+                    }`}
+                  >
+                    {isMeet && (
+                      <span className="vs-price-bubble">{activePriceText}</span>
+                    )}
+                    {isMeet ? 'VIP' : 'MIX'}
+                  </div>
 
                   <div className="vs-map-right-col">
                     <div className="vs-sec gray">111</div>
@@ -222,11 +242,12 @@ export default function Checkout() {
                     <div className="vs-sec gray">113</div>
                     <div
                       className={`vs-sec ${
-                        ticket.tier !== 'vip' && ticket.tier !== 'meet_greet'
-                          ? 'teal-selected'
-                          : 'gray'
+                        isStandard ? 'teal-selected highlighted-wrap' : 'gray'
                       }`}
                     >
+                      {isStandard && (
+                        <span className="vs-price-bubble">{activePriceText}</span>
+                      )}
                       213
                     </div>
                     <div className="vs-sec gray">214</div>
@@ -388,7 +409,6 @@ export default function Checkout() {
             </div>
           </>
         ) : (
-          /* ================= PROFESSIONAL DETAILED RECEIPT ================= */
           <div className="receipt-card">
             <div className="receipt-header">
               <div>
@@ -400,7 +420,6 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* Booking ID + Copy */}
             <div className="booking-id-box">
               <div className="booking-id-left">
                 <span className="info-label">{t('bookingId')}</span>
@@ -415,49 +434,43 @@ export default function Checkout() {
               </button>
             </div>
 
-            {/* Complete Order Breakdown */}
             <div className="receipt-grid">
               <div className="receipt-item">
                 <span className="info-label">{t('event')}</span>
                 <strong>{event.title}</strong>
               </div>
-
               <div className="receipt-item">
-                <span className="info-label">DATE & TIME</span>
+                <span className="info-label">{t('dateTime')}</span>
                 <strong>{formattedDate}</strong>
               </div>
-
               <div className="receipt-item">
-                <span className="info-label">VENUE</span>
+                <span className="info-label">{t('venueLabel')}</span>
                 <strong>
                   {event.venue?.name}, {event.venue?.city}
                 </strong>
               </div>
-
               <div className="receipt-item">
                 <span className="info-label">{t('sectionRow')}</span>
                 <strong>
                   {sectionName} • {rowName}
                 </strong>
               </div>
-
               <div className="receipt-item">
-                <span className="info-label">TICKET TYPE</span>
+                <span className="info-label">{t('ticketType')}</span>
                 <strong>
                   {quantity} × {tierLabel}
                 </strong>
               </div>
-
               <div className="receipt-item">
-                <span className="info-label">UNIT PRICE</span>
-                <strong>${ticket.price.toLocaleString()} {t('ea')}</strong>
+                <span className="info-label">{t('unitPrice')}</span>
+                <strong>
+                  ${ticket.price.toLocaleString()} {t('ea')}
+                </strong>
               </div>
-
               <div className="receipt-item">
-                <span className="info-label">SERVICE FEES</span>
-                <strong style={{ color: '#4ade80' }}>Included</strong>
+                <span className="info-label">{t('serviceFees')}</span>
+                <strong style={{ color: '#4ade80' }}>{t('included')}</strong>
               </div>
-
               <div className="receipt-item">
                 <span className="info-label">{t('emailReceive')}</span>
                 <strong>{email}</strong>
@@ -469,7 +482,6 @@ export default function Checkout() {
               <strong>${booking.totalAmount?.toLocaleString()}</strong>
             </div>
 
-            {/* 3-Step Payment Instructions */}
             <div className="support-message">
               <h3>{t('supportTitle')}</h3>
               <p>
@@ -479,15 +491,15 @@ export default function Checkout() {
               <div className="payment-steps">
                 <div className="payment-step">
                   <span className="step-num">1</span>
-                  <span>Copy your Booking ID above</span>
+                  <span>{t('step1')}</span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">2</span>
-                  <span>Message TicketNova Support via WhatsApp, Email, or Telegram</span>
+                  <span>{t('step2')}</span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">3</span>
-                  <span>Once payment is verified, your tickets will be confirmed & sent to your email</span>
+                  <span>{t('step3')}</span>
                 </div>
               </div>
 
@@ -501,11 +513,11 @@ export default function Checkout() {
                   <strong>{SUPPORT_WHATSAPP}</strong>
                 </div>
                 <div className="support-contact-item">
-                  <span className="info-label">TELEGRAM SUPPORT</span>
+                  <span className="info-label">{t('telegramSupport')}</span>
                   <strong>{SUPPORT_TELEGRAM}</strong>
                 </div>
                 <div className="support-contact-item">
-                  <span className="info-label">BOOKING REFERENCE</span>
+                  <span className="info-label">{t('bookingRef')}</span>
                   <strong>#{booking._id.slice(-6).toUpperCase()}</strong>
                 </div>
               </div>

@@ -1825,3 +1825,44 @@ textarea:focus {
     max-width: 135px;
   }
 }
+
+/* Dynamic map bubble + active tier highlights */
+.vs-map-box,
+.vs-checkout-top {
+  padding-top: 30px;
+}
+
+.vs-sec.highlighted-wrap,
+.vs-floor-box.highlighted-wrap,
+.vs-mix-box.highlighted-wrap {
+  position: relative;
+  overflow: visible;
+}
+
+.vs-price-bubble {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #050b1a;
+  color: #fbbf24;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  z-index: 6;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.floor-active {
+  background: linear-gradient(135deg, #a78bfa, #8b5cf6) !important;
+  color: #ffffff !important;
+  border: 2px solid #c4b5fd !important;
+}
+
+.mix-active {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b) !important;
+  color: #451a03 !important;
+  border: 2px solid #fde68a !important;
+}

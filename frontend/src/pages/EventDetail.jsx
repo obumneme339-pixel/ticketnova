@@ -59,21 +59,20 @@ export default function EventDetail() {
     minute: '2-digit',
   });
 
-  const hasMeetGreet = tickets.some((t) => t.tier === 'meet_greet');
+  const hasMeetGreet = tickets.some((tk) => tk.tier === 'meet_greet');
 
   const filteredTickets =
     selectedTier === 'all'
       ? tickets
-      : tickets.filter((t) => t.tier === selectedTier);
+      : tickets.filter((tk) => tk.tier === selectedTier);
 
   const lowestPrice = tickets.length
-    ? Math.min(...tickets.map((t) => t.price))
+    ? Math.min(...tickets.map((tk) => tk.price))
     : 500;
 
-  const listings = filteredTickets.map((tItem, idx) => {
+  const listings = filteredTickets.map((tItem) => {
     const available = Math.max(0, tItem.quantity - tItem.sold);
 
-    // Logical tier metadata: score scales with price/experience
     const mapMeta =
       tItem.tier === 'meet_greet'
         ? {
@@ -114,12 +113,26 @@ export default function EventDetail() {
     };
   });
 
+  const activeTier =
+    selectedTier !== 'all'
+      ? selectedTier
+      : listings[0]?.tier || 'standard';
+
+  const activePrice =
+    selectedTier !== 'all' && filteredTickets.length
+      ? Math.min(...filteredTickets.map((tk) => tk.price))
+      : lowestPrice;
+
+  const isStandard = activeTier === 'standard';
+  const isPremium = activeTier === 'premium';
+  const isVip = activeTier === 'vip';
+  const isMeet = activeTier === 'meet_greet';
+
   return (
     <div className="vs-page">
       <div className="vs-notice-bar">{t('resaleNotice')}</div>
 
       <div className="vs-container">
-        {/* Header */}
         <div className="vs-event-header">
           <button
             className="vs-back-circle"
@@ -137,7 +150,6 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {/* Date bar */}
         <div className="vs-date-bar">
           <div className="vs-date-bar-left">
             <strong>{formattedDate}</strong>
@@ -145,7 +157,6 @@ export default function EventDetail() {
           <span className="vs-shows-count">1 / 1 {t('shows')}</span>
         </div>
 
-        {/* Filters */}
         <div className="vs-filter-row">
           <div className="vs-select-wrap active-cyan">
             <select
@@ -188,12 +199,11 @@ export default function EventDetail() {
           )}
         </div>
 
-        {/* Fans banner */}
         <div className="vs-fans-banner">
           👁 {326 + listings.length * 41} {t('fansShopping')}
         </div>
 
-        {/* Arena Map (light contrast panel inside dark theme) */}
+        {/* Arena Map — updates dynamically per selected tier */}
         <div className="vs-map-box">
           <div className="vs-map-inner">
             <div className="vs-ring-left">
@@ -211,15 +221,48 @@ export default function EventDetail() {
               <div className="vs-stage-circle">
                 <span>STAGE</span>
               </div>
-              <div className="vs-floor-box">FLOOR</div>
-              <div className="vs-mix-box">MIX</div>
+              <div
+                className={`vs-floor-box ${
+                  isVip ? 'floor-active highlighted-wrap' : ''
+                }`}
+              >
+                {isVip && (
+                  <span className="vs-price-bubble">
+                    ${activePrice.toLocaleString()}
+                  </span>
+                )}
+                {isMeet ? 'MEET & GREET' : 'FLOOR'}
+              </div>
+              <div
+                className={`vs-mix-box ${
+                  isMeet ? 'mix-active highlighted-wrap' : ''
+                }`}
+              >
+                {isMeet && (
+                  <span className="vs-price-bubble">
+                    ${activePrice.toLocaleString()}
+                  </span>
+                )}
+                {isMeet ? 'VIP' : 'MIX'}
+              </div>
             </div>
 
             <div className="vs-ring-right">
               <div className="vs-sec blue">203</div>
               <div className="vs-sec blue">204</div>
               <div className="vs-sec blue">205</div>
-              <div className="vs-sec blue">206</div>
+              <div
+                className={`vs-sec ${
+                  isPremium ? 'pink-active highlighted-wrap' : 'blue'
+                }`}
+              >
+                {isPremium && (
+                  <span className="vs-price-bubble">
+                    ${activePrice.toLocaleString()}
+                  </span>
+                )}
+                106
+              </div>
               <div className="vs-sec pink">107</div>
               <div className="vs-sec pink">108</div>
               <div className="vs-sec pink">109</div>
@@ -231,12 +274,6 @@ export default function EventDetail() {
               <div className="vs-sec pink">113</div>
               <div className="vs-sec blue">214</div>
               <div className="vs-sec blue">215</div>
-              <div className="vs-sec highlighted-wrap">
-                <span className="vs-price-bubble">
-                  ${lowestPrice.toLocaleString()}
-                </span>
-                <div className="vs-sec pink-active">213</div>
-              </div>
             </div>
 
             <div className="vs-ring-bottom">
@@ -250,19 +287,30 @@ export default function EventDetail() {
               <div className="vs-sec blue">218</div>
               <div className="vs-sec blue">217</div>
               <div className="vs-sec blue">216</div>
+              <div
+                className={`vs-sec ${
+                  isStandard ? 'pink-active highlighted-wrap' : 'blue'
+                }`}
+              >
+                {isStandard && (
+                  <span className="vs-price-bubble">
+                    ${activePrice.toLocaleString()}
+                  </span>
+                )}
+                213
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Listings Header */}
         <div className="vs-listings-top">
           <h2>
-            {listings.length} {t('listings')}
+            {listings.length}{' '}
+            {listings.length === 1 ? t('listing') : t('listings')}
           </h2>
           <span className="vs-sort-label">{t('lowestPrice')} ↕</span>
         </div>
 
-        {/* Listings */}
         <div className="vs-listings">
           {listings.map((item, idx) => (
             <div
