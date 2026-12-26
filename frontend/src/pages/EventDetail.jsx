@@ -34,7 +34,7 @@ export default function EventDetail() {
   if (loading) {
     return (
       <div className="container">
-        <p className="muted-text">Loading...</p>
+        <p className="muted-text">{t('loading')}</p>
       </div>
     );
   }
@@ -73,16 +73,39 @@ export default function EventDetail() {
   const listings = filteredTickets.map((tItem, idx) => {
     const available = Math.max(0, tItem.quantity - tItem.sold);
 
+    // Logical tier metadata: score scales with price/experience
     const mapMeta =
-      tItem.tier === 'vip'
-        ? { section: 'Floor VIP', row: 'Row A', code: 'VIP', score: '9.4 Excellent' }
+      tItem.tier === 'meet_greet'
+        ? {
+            section: 'Backstage Meet & Greet',
+            row: 'Official Package',
+            code: 'M&G',
+            score: '9.9 Official VIP',
+            badgeClass: 'score-gold',
+          }
+        : tItem.tier === 'vip'
+        ? {
+            section: 'Floor VIP',
+            row: 'Row A',
+            code: 'VIP',
+            score: '9.5 Excellent',
+            badgeClass: 'score-emerald',
+          }
         : tItem.tier === 'premium'
-        ? { section: 'Upper Level 201', row: 'Row 9', code: '201', score: '7.8 Very Good' }
-        : tItem.tier === 'meet_greet'
-        ? { section: 'Backstage Meet & Greet', row: 'Official Package', code: 'M&G', score: '8.5 Great' }
-        : idx % 2 === 0
-        ? { section: 'Upper Level 213', row: 'Row 22', code: '213', score: '8.2 Great' }
-        : { section: 'Upper Level 203', row: 'Row 19', code: '203', score: '7.5 Very Good' };
+        ? {
+            section: 'Lower Level Premium',
+            row: 'Row 9',
+            code: '106',
+            score: '8.9 Very Good',
+            badgeClass: 'score-emerald',
+          }
+        : {
+            section: 'Upper Level Standard',
+            row: 'Row 22',
+            code: '213',
+            score: '8.4 Great Value',
+            badgeClass: 'score-emerald',
+          };
 
     return {
       ...tItem,
@@ -96,6 +119,7 @@ export default function EventDetail() {
       <div className="vs-notice-bar">{t('resaleNotice')}</div>
 
       <div className="vs-container">
+        {/* Header */}
         <div className="vs-event-header">
           <button
             className="vs-back-circle"
@@ -107,12 +131,13 @@ export default function EventDetail() {
           <div>
             <h1>{event.artist?.name || event.title}</h1>
             <p className="vs-venue-sub">
-              {event.venue?.name} in {event.venue?.city}
+              {event.venue?.name} • {event.venue?.city}
             </p>
             <p className="vs-date-sub">{formattedDate}</p>
           </div>
         </div>
 
+        {/* Date bar */}
         <div className="vs-date-bar">
           <div className="vs-date-bar-left">
             <strong>{formattedDate}</strong>
@@ -120,11 +145,8 @@ export default function EventDetail() {
           <span className="vs-shows-count">1 / 1 {t('shows')}</span>
         </div>
 
+        {/* Filters */}
         <div className="vs-filter-row">
-          <button className="vs-filter-icon-btn" title="Filters">
-            ☰
-          </button>
-
           <div className="vs-select-wrap active-cyan">
             <select
               value={globalQty}
@@ -166,11 +188,12 @@ export default function EventDetail() {
           )}
         </div>
 
+        {/* Fans banner */}
         <div className="vs-fans-banner">
           👁 {326 + listings.length * 41} {t('fansShopping')}
         </div>
 
-        {/* Arena Map */}
+        {/* Arena Map (light contrast panel inside dark theme) */}
         <div className="vs-map-box">
           <div className="vs-map-inner">
             <div className="vs-ring-left">
@@ -231,6 +254,7 @@ export default function EventDetail() {
           </div>
         </div>
 
+        {/* Listings Header */}
         <div className="vs-listings-top">
           <h2>
             {listings.length} {t('listings')}
@@ -238,6 +262,7 @@ export default function EventDetail() {
           <span className="vs-sort-label">{t('lowestPrice')} ↕</span>
         </div>
 
+        {/* Listings */}
         <div className="vs-listings">
           {listings.map((item, idx) => (
             <div
@@ -248,34 +273,46 @@ export default function EventDetail() {
               }
             >
               <div className="vs-thumb-box">
-                {idx === 0 && (
-                  <span className="vs-viewed-tag">{t('viewed')}</span>
-                )}
                 <div className="vs-thumb-mini">
                   <span className="vs-mini-stage" />
                   <span className="vs-mini-highlight" />
                 </div>
+                <span className="vs-code-tag">{item.code}</span>
               </div>
 
               <div className="vs-listing-mid">
                 <h3>{item.section}</h3>
                 <p className="vs-row-line">
-                  {item.row} | {item.available}{' '}
+                  {item.row} • {item.available}{' '}
                   {item.available === 1 ? t('ticket') : t('tickets')}{' '}
                   <span className="vs-verified-check">✔</span>
                 </p>
-                <p className="vs-lowest-green">{t('lowestInSection')}</p>
+                <p
+                  className={
+                    idx === 0 ? 'vs-lowest-green' : 'vs-verified-sub'
+                  }
+                >
+                  {idx === 0
+                    ? t('lowestInSection')
+                    : item.tier === 'meet_greet'
+                    ? 'Official VIP Package • Instant Confirmation'
+                    : 'Verified Resale • Instant Delivery'}
+                </p>
               </div>
 
               <div className="vs-listing-right">
                 <div className="vs-score-row">
-                  <span className="vs-score-pill">{item.score}</span>
+                  <span className={`vs-score-pill ${item.badgeClass}`}>
+                    {item.score}
+                  </span>
                 </div>
                 <span className="vs-fees-text">{t('feesIncl')}</span>
-                <strong className="vs-price-big">
-                  ${item.price.toLocaleString()}
-                </strong>
-                <span className="vs-ea-text">{t('ea')}</span>
+                <div className="vs-price-line">
+                  <strong className="vs-price-big">
+                    ${item.price.toLocaleString()}
+                  </strong>
+                  <span className="vs-ea-text">{t('ea')}</span>
+                </div>
               </div>
             </div>
           ))}

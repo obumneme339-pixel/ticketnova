@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
 import Events from './pages/Events';
 import EventDetail from './pages/EventDetail';
@@ -14,6 +15,7 @@ import SellerDashboard from './pages/SellerDashboard';
 export default function App() {
   return (
     <div className="app-shell">
+      <ScrollToTop />
       <Navbar />
       <main className="app-main">
         <Routes>
