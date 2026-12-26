@@ -72,35 +72,16 @@ export default function Checkout() {
   const available = Math.max(0, ticket.quantity - ticket.sold);
   const maxQty = Math.min(10, Math.max(1, available));
 
-  const isStandard = ticket.tier === 'standard';
-  const isPremium = ticket.tier === 'premium';
-  const isVip = ticket.tier === 'vip';
-  const isMeet = ticket.tier === 'meet_greet';
+  const tierMeta =
+    ticket.tier === 'meet_greet'
+      ? { sectionName: 'Backstage Meet & Greet', rowName: 'Official Package', scoreText: '9.9', scoreLabel: 'Official VIP' }
+      : ticket.tier === 'vip'
+      ? { sectionName: 'Floor VIP', rowName: 'Row A', scoreText: '9.5', scoreLabel: 'Excellent' }
+      : ticket.tier === 'premium'
+      ? { sectionName: 'Lower Level Premium', rowName: 'Row 9', scoreText: '8.9', scoreLabel: 'Very Good' }
+      : { sectionName: 'Upper Level Standard', rowName: 'Row 22', scoreText: '8.4', scoreLabel: 'Great Value' };
 
-  const sectionName = isMeet
-    ? 'Backstage Meet & Greet'
-    : isVip
-    ? 'Floor VIP'
-    : isPremium
-    ? 'Lower Level Premium'
-    : 'Upper Level Standard';
-
-  const rowName = isMeet
-    ? 'Official Package'
-    : isVip
-    ? 'Row A'
-    : isPremium
-    ? 'Row 9'
-    : 'Row 22';
-
-  const scoreText = isMeet ? '9.9' : isVip ? '9.5' : isPremium ? '8.9' : '8.4';
-  const scoreLabel = isMeet
-    ? 'Official VIP'
-    : isVip
-    ? 'Excellent'
-    : isPremium
-    ? 'Very Good'
-    : 'Great Value';
+  const { sectionName, rowName, scoreText, scoreLabel } = tierMeta;
 
   const formattedDate = new Date(event.date).toLocaleString('en-US', {
     weekday: 'short',
@@ -111,16 +92,21 @@ export default function Checkout() {
     minute: '2-digit',
   });
 
-  const tierLabel = isMeet
-    ? t('meetGreet')
-    : isVip
-    ? t('vip')
-    : isPremium
-    ? t('premium')
-    : t('standard');
+  const tierLabel =
+    ticket.tier === 'meet_greet'
+      ? t('meetGreet')
+      : ticket.tier === 'vip'
+      ? t('vip')
+      : ticket.tier === 'premium'
+      ? t('premium')
+      : t('standard');
 
   const total = ticket.price * quantity;
-  const activePriceText = `$${ticket.price.toLocaleString()}`;
+
+  const isStandard = ticket.tier === 'standard';
+  const isPremium = ticket.tier === 'premium';
+  const isVip = ticket.tier === 'vip';
+  const isMeet = ticket.tier === 'meet_greet';
 
   const handleCheckoutClick = () => {
     setError('');
@@ -134,6 +120,7 @@ export default function Checkout() {
   const handleConfirmBooking = async (e) => {
     e.preventDefault();
     setError('');
+
     if (!email.trim()) {
       setError('Please enter your email address.');
       return;
@@ -177,7 +164,15 @@ export default function Checkout() {
       <div className="vs-container">
         {!booking ? (
           <>
-            {/* Large Dynamic Map */}
+            {/* Top Active Zone Price Bar */}
+            <div className="zone-status-bar">
+              <span className="zone-status-label">SELECTED ZONE</span>
+              <strong className="zone-status-value">
+                {tierLabel} ({sectionName}) — ${ticket.price.toLocaleString()} ea
+              </strong>
+            </div>
+
+            {/* Arena Map with dynamic highlight */}
             <div className="vs-checkout-top">
               <button
                 className="vs-square-back"
@@ -186,89 +181,89 @@ export default function Checkout() {
                 ←
               </button>
 
-              <div className="vs-large-map">
-                <div className="vs-map-col">
-                  <div className="vs-sec gray">203</div>
-                  <div className="vs-sec gray">202</div>
-                  <div className="vs-sec gray">201</div>
-                  <div className="vs-sec gray">103</div>
-                  <div className="vs-sec gray">102</div>
-                  <div className="vs-sec gray">101</div>
+              <div className="arena-diagram" style={{ marginTop: '18px' }}>
+                <div className="arena-row">
+                  <div className={`arena-sec ${isStandard ? 'sec-highlighted-blue' : 'sec-blue'}`}>
+                    201
+                    {isStandard && (
+                      <span className="arena-price-badge">
+                        ${ticket.price.toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="arena-sec sec-blue">202</div>
+                  <div className="arena-sec sec-blue">203</div>
+                  <div className="arena-sec sec-blue">204</div>
                 </div>
 
-                <div className="vs-map-top-row">
-                  <div className="vs-sec gray">105</div>
-                  <div
-                    className={`vs-sec ${
-                      isPremium ? 'pink-active highlighted-wrap' : 'gray'
-                    }`}
-                  >
-                    {isPremium && (
-                      <span className="vs-price-bubble">{activePriceText}</span>
-                    )}
-                    106
-                  </div>
-                  <div className="vs-sec gray">107</div>
-                  <div className="vs-sec gray">108</div>
-                  <div className="vs-sec gray">109</div>
-                </div>
-
-                <div className="vs-map-center-row">
-                  <div className="vs-stage-pill">STAGE</div>
-                  <div
-                    className={`vs-floor-rect ${
-                      isVip ? 'floor-active highlighted-wrap' : ''
-                    }`}
-                  >
-                    {isVip && (
-                      <span className="vs-price-bubble">{activePriceText}</span>
-                    )}
-                    {isMeet ? 'MEET & GREET' : 'FLOOR'}
-                  </div>
-                  <div
-                    className={`vs-mix-square ${
-                      isMeet ? 'mix-active highlighted-wrap' : ''
-                    }`}
-                  >
-                    {isMeet && (
-                      <span className="vs-price-bubble">{activePriceText}</span>
-                    )}
-                    {isMeet ? 'VIP' : 'MIX'}
-                  </div>
-
-                  <div className="vs-map-right-col">
-                    <div className="vs-sec gray">111</div>
-                    <div className="vs-sec gray">112</div>
-                    <div className="vs-sec gray">113</div>
-                    <div
-                      className={`vs-sec ${
-                        isStandard ? 'teal-selected highlighted-wrap' : 'gray'
-                      }`}
-                    >
-                      {isStandard && (
-                        <span className="vs-price-bubble">{activePriceText}</span>
+                <div className="arena-middle">
+                  <div className="arena-col">
+                    <div className={`arena-sec ${isPremium ? 'sec-highlighted-pink' : 'sec-pink'}`}>
+                      106
+                      {isPremium && (
+                        <span className="arena-price-badge">
+                          ${ticket.price.toLocaleString()}
+                        </span>
                       )}
-                      213
                     </div>
-                    <div className="vs-sec gray">214</div>
-                    <div className="vs-sec gray">215</div>
+                    <div className={`arena-sec ${isPremium ? 'sec-highlighted-pink' : 'sec-pink'}`}>
+                      107
+                    </div>
+                  </div>
+
+                  <div className="arena-center">
+                    <div className="arena-stage-pill">STAGE</div>
+                    <div className={`arena-floor-box ${isVip ? 'sec-highlighted-vip' : ''}`}>
+                      FLOOR VIP
+                      {isVip && (
+                        <span className="arena-price-badge badge-vip">
+                          ${ticket.price.toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                    <div className={`arena-meet-box ${isMeet ? 'sec-highlighted-gold' : ''}`}>
+                      MEET & GREET
+                      {isMeet && (
+                        <span className="arena-price-badge badge-gold">
+                          ${ticket.price.toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="arena-col">
+                    <div className={`arena-sec ${isPremium ? 'sec-highlighted-pink' : 'sec-pink'}`}>
+                      108
+                    </div>
+                    <div className={`arena-sec ${isPremium ? 'sec-highlighted-pink' : 'sec-pink'}`}>
+                      109
+                    </div>
                   </div>
                 </div>
 
-                <div className="vs-map-bottom-row">
-                  <div className="vs-sec gray">121</div>
-                  <div className="vs-sec gray">120</div>
-                  <div className="vs-sec gray">119</div>
-                  <div className="vs-sec gray">118</div>
-                  <div className="vs-sec gray">219</div>
-                  <div className="vs-sec gray">218</div>
+                <div className="arena-row">
+                  <div className="arena-sec sec-blue">214</div>
+                  <div className="arena-sec sec-blue">215</div>
+                  <div className={`arena-sec ${isStandard ? 'sec-highlighted-blue' : 'sec-blue'}`}>
+                    213
+                  </div>
+                  <div className="arena-sec sec-blue">216</div>
                 </div>
               </div>
             </div>
 
+            {/* Section Summary */}
             <div className="vs-section-summary">
               <div>
-                <p className="vs-lowest-green">{t('lowestPriceSection')}</p>
+                <p className="vs-lowest-green">
+                  {ticket.tier === 'meet_greet'
+                    ? 'Official VIP Package'
+                    : ticket.tier === 'vip'
+                    ? 'Premium Floor Experience'
+                    : ticket.tier === 'premium'
+                    ? 'Lower Level Priority Seating'
+                    : 'Best Available Standard Seating'}
+                </p>
                 <h1>{sectionName}</h1>
                 <p className="vs-row-super">
                   {rowName} | <span className="vs-check-badge">✔</span>{' '}
@@ -295,7 +290,9 @@ export default function Checkout() {
 
             <div className="vs-value-section">
               <div className="vs-value-header">
-                <span className="vs-score-pill score-emerald">
+                <span className={`vs-score-pill ${
+                  isMeet ? 'score-gold' : isVip ? 'score-purple' : 'score-emerald'
+                }`}>
                   {scoreText} {scoreLabel}
                 </span>
               </div>
@@ -409,6 +406,7 @@ export default function Checkout() {
             </div>
           </>
         ) : (
+          /* PROFESSIONAL DETAILED RECEIPT */
           <div className="receipt-card">
             <div className="receipt-header">
               <div>
@@ -439,38 +437,43 @@ export default function Checkout() {
                 <span className="info-label">{t('event')}</span>
                 <strong>{event.title}</strong>
               </div>
+
               <div className="receipt-item">
-                <span className="info-label">{t('dateTime')}</span>
+                <span className="info-label">DATE & TIME</span>
                 <strong>{formattedDate}</strong>
               </div>
+
               <div className="receipt-item">
-                <span className="info-label">{t('venueLabel')}</span>
+                <span className="info-label">VENUE</span>
                 <strong>
                   {event.venue?.name}, {event.venue?.city}
                 </strong>
               </div>
+
               <div className="receipt-item">
                 <span className="info-label">{t('sectionRow')}</span>
                 <strong>
                   {sectionName} • {rowName}
                 </strong>
               </div>
+
               <div className="receipt-item">
-                <span className="info-label">{t('ticketType')}</span>
+                <span className="info-label">TICKET TYPE</span>
                 <strong>
                   {quantity} × {tierLabel}
                 </strong>
               </div>
+
               <div className="receipt-item">
-                <span className="info-label">{t('unitPrice')}</span>
-                <strong>
-                  ${ticket.price.toLocaleString()} {t('ea')}
-                </strong>
+                <span className="info-label">UNIT PRICE</span>
+                <strong>${ticket.price.toLocaleString()} {t('ea')}</strong>
               </div>
+
               <div className="receipt-item">
-                <span className="info-label">{t('serviceFees')}</span>
-                <strong style={{ color: '#4ade80' }}>{t('included')}</strong>
+                <span className="info-label">SERVICE FEES</span>
+                <strong style={{ color: '#4ade80' }}>Included</strong>
               </div>
+
               <div className="receipt-item">
                 <span className="info-label">{t('emailReceive')}</span>
                 <strong>{email}</strong>
@@ -491,15 +494,15 @@ export default function Checkout() {
               <div className="payment-steps">
                 <div className="payment-step">
                   <span className="step-num">1</span>
-                  <span>{t('step1')}</span>
+                  <span>Copy your Booking ID above</span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">2</span>
-                  <span>{t('step2')}</span>
+                  <span>Message TicketNova Support via WhatsApp, Email, or Telegram</span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">3</span>
-                  <span>{t('step3')}</span>
+                  <span>Once payment is verified, your tickets will be confirmed & sent to your email</span>
                 </div>
               </div>
 
@@ -513,11 +516,11 @@ export default function Checkout() {
                   <strong>{SUPPORT_WHATSAPP}</strong>
                 </div>
                 <div className="support-contact-item">
-                  <span className="info-label">{t('telegramSupport')}</span>
+                  <span className="info-label">TELEGRAM SUPPORT</span>
                   <strong>{SUPPORT_TELEGRAM}</strong>
                 </div>
                 <div className="support-contact-item">
-                  <span className="info-label">{t('bookingRef')}</span>
+                  <span className="info-label">BOOKING REFERENCE</span>
                   <strong>#{booking._id.slice(-6).toUpperCase()}</strong>
                 </div>
               </div>
