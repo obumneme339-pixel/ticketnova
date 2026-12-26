@@ -66,7 +66,6 @@ export default function EventDetail() {
     ? Math.min(...tickets.map((t) => t.price))
     : 500;
 
-  // Build listing rows from tickets (with Vivid-style section data)
   const listings = filteredTickets.map((t, idx) => {
     const available = Math.max(0, t.quantity - t.sold);
 
@@ -88,17 +87,14 @@ export default function EventDetail() {
     };
   });
 
-  const lowestTicket = listings[0];
-
   return (
     <div className="vs-page">
-      {/* Top notice bar */}
       <div className="vs-notice-bar">
         All resale ticket prices may be above or below face value.
       </div>
 
       <div className="vs-container">
-        {/* Event Header */}
+        {/* Header */}
         <div className="vs-event-header">
           <button
             className="vs-back-circle"
@@ -116,16 +112,16 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {/* Date / Show selector bar */}
+        {/* Date selector bar */}
         <div className="vs-date-bar">
           <div className="vs-date-bar-left">
-            <span className="vs-cal-icon">📅</span>
+            <span>📅</span>
             <strong>{formattedDate}</strong>
           </div>
           <span className="vs-shows-count">1 of 1 Shows</span>
         </div>
 
-        {/* Filter controls */}
+        {/* Filters */}
         <div className="vs-filter-row">
           <button className="vs-filter-icon-btn" title="Filters">
             ☰
@@ -170,7 +166,7 @@ export default function EventDetail() {
           )}
         </div>
 
-        {/* Fans shopping banner */}
+        {/* Fans banner */}
         <div className="vs-fans-banner">
           👁 {326 + listings.length * 41} fans shopping for these tickets
         </div>
@@ -178,7 +174,6 @@ export default function EventDetail() {
         {/* Arena Map */}
         <div className="vs-map-box">
           <div className="vs-map-inner">
-            {/* Left side sections */}
             <div className="vs-ring-left">
               <div className="vs-sec blue">201</div>
               <div className="vs-sec blue">202</div>
@@ -190,7 +185,6 @@ export default function EventDetail() {
               <div className="vs-sec blue">124</div>
             </div>
 
-            {/* Center stage + floor */}
             <div className="vs-center-arena">
               <div className="vs-stage-circle">
                 <span>STAGE</span>
@@ -199,7 +193,6 @@ export default function EventDetail() {
               <div className="vs-mix-box">MIX</div>
             </div>
 
-            {/* Top / Right sections */}
             <div className="vs-ring-right">
               <div className="vs-sec blue">203</div>
               <div className="vs-sec blue">204</div>
@@ -216,8 +209,6 @@ export default function EventDetail() {
               <div className="vs-sec pink">113</div>
               <div className="vs-sec blue">214</div>
               <div className="vs-sec blue">215</div>
-
-              {/* Highlighted section with floating price tag */}
               <div className="vs-sec highlighted-wrap">
                 <span className="vs-price-bubble">
                   ${lowestPrice.toLocaleString()}
@@ -226,7 +217,6 @@ export default function EventDetail() {
               </div>
             </div>
 
-            {/* Bottom sections */}
             <div className="vs-ring-bottom">
               <div className="vs-sec blue">224</div>
               <div className="vs-sec blue">223</div>
@@ -242,13 +232,12 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {/* Listings header */}
+        {/* Listings */}
         <div className="vs-listings-top">
           <h2>{listings.length} listings</h2>
           <span className="vs-sort-label">Lowest Price ↕</span>
         </div>
 
-        {/* Listing rows */}
         <div className="vs-listings">
           {listings.map((item, idx) => (
             <div
@@ -258,7 +247,6 @@ export default function EventDetail() {
                 navigate(`/checkout/${item._id}?qty=${globalQty}`)
               }
             >
-              {/* Left thumbnail */}
               <div className="vs-thumb-box">
                 {idx === 0 && <span className="vs-viewed-tag">Viewed</span>}
                 <div className="vs-thumb-mini">
@@ -267,7 +255,6 @@ export default function EventDetail() {
                 </div>
               </div>
 
-              {/* Middle info */}
               <div className="vs-listing-mid">
                 <h3>{item.section}</h3>
                 <p className="vs-row-line">
@@ -275,12 +262,9 @@ export default function EventDetail() {
                   {item.available === 1 ? 'ticket' : 'tickets'}{' '}
                   <span className="vs-verified-check">✔</span>
                 </p>
-                <p className="vs-lowest-green">
-                  Lowest Price in Section
-                </p>
+                <p className="vs-lowest-green">Lowest Price in Section</p>
               </div>
 
-              {/* Right price & score */}
               <div className="vs-listing-right">
                 <div className="vs-score-row">
                   <span className="vs-score-pill">{item.score}</span>
@@ -294,12 +278,6 @@ export default function EventDetail() {
             </div>
           ))}
         </div>
-
-        {lowestTicket && (
-          <div className="vs-bottom-hint">
-            Tap any listing above to open the section map and checkout.
-          </div>
-        )}
       </div>
     </div>
   );

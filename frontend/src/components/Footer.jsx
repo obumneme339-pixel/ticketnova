@@ -6,7 +6,7 @@ export default function Footer() {
           <div className="logo">
             TICKET<span>NOVA</span>
           </div>
-          <p style={{ color: '#94a3b8', fontSize: '13px', marginTop: '8px' }}>
+          <p style={{ marginTop: '8px' }}>
             Concerts, comedy, sports, theatre, and festivals — all in one place.
           </p>
         </div>

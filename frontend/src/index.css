@@ -25,7 +25,6 @@
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
 
-  /* Aliases */
   --navy-deep: #0b1437;
   --navy-light: #ffffff;
   --card: #ffffff;
@@ -111,6 +110,14 @@ textarea:focus {
   font-weight: 600;
   display: inline-block;
   margin-bottom: 14px;
+}
+
+.empty-box {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  color: var(--muted);
 }
 
 /* ================= APP SHELL & NAVBAR ================= */
@@ -288,7 +295,7 @@ textarea:focus {
   color: #fff;
 }
 
-/* Cards on Home / Artist cards */
+/* Cards */
 .card {
   background: #ffffff;
   border: 1px solid var(--border);
@@ -392,161 +399,133 @@ textarea:focus {
   border-radius: 8px;
 }
 
-/* ================= ARTIST TOUR DATES PAGE ================= */
-.artist-banner {
-  position: relative;
-  height: 300px;
-  background-size: cover;
-  background-position: center;
-}
-
-.artist-banner-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, #0b1437 8%, rgba(11, 20, 55, 0.35) 60%);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 26px;
-  color: #fff;
-}
-
-.artist-banner-overlay h1 {
-  font-size: 34px;
-  font-weight: 900;
-  margin-top: 6px;
-}
-
-.artist-tour-sub {
-  color: #e2e8f0;
-  font-size: 15px;
-  max-width: 700px;
-}
-
-.artist-page-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 16px 0;
-}
-
-.date-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--border-strong);
+/* ================= COMPACT PROFESSIONAL TOUR DATES (VIVID STYLE) ================= */
+.tour-page {
   background: #ffffff;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-weight: 700;
+  min-height: 100vh;
+  padding-bottom: 40px;
+}
+
+.tour-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: #ffffff;
+}
+
+.tour-top-info h1 {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--navy);
+  line-height: 1.2;
+}
+
+.tour-top-info p {
   font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 2px;
 }
 
-.date-pill-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green);
-}
-
-.tour-list {
+.vs-tour-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.tour-row {
+.vs-tour-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: stretch;
   gap: 16px;
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 18px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  border-radius: 10px;
+  padding: 14px 16px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
 }
 
-.tour-row:hover {
-  border-color: var(--primary);
+.vs-tour-row:hover,
+.vs-tour-row:active {
+  background: #f8fafc;
+  border-color: var(--border-strong);
 }
 
-.tour-date {
+.vs-tour-date-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 80px;
+  justify-content: flex-start;
+  min-width: 72px;
+  padding-right: 14px;
   border-right: 1px solid var(--border);
-  padding-right: 16px;
+  text-align: center;
 }
 
-.tour-day {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--muted);
-}
-
-.tour-month {
-  font-size: 18px;
-  font-weight: 900;
-  color: var(--pink);
-}
-
-.tour-year {
+.vs-t-day {
   font-size: 12px;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.tour-time {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.tour-info {
-  flex: 1;
-}
-
-.tour-badges {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.tour-info h3 {
-  font-size: 17px;
-  font-weight: 800;
+  font-weight: 900;
+  letter-spacing: 0.6px;
   color: var(--navy);
 }
 
-.tour-venue-line {
-  font-size: 13.5px;
+.vs-t-month {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--pink);
+  line-height: 1.2;
+}
+
+.vs-t-year {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pink);
+}
+
+.vs-t-time {
+  font-size: 12px;
   color: var(--text-soft);
-  font-weight: 600;
+  margin-top: 4px;
 }
 
-.tour-address-line {
-  font-size: 12.5px;
-  color: var(--muted);
+.vs-tour-info-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
 }
 
-.deal-pill {
-  background: #e0f2fe;
+.vs-deals-pill {
+  display: inline-block;
+  width: fit-content;
+  background: #e0f7fa;
   color: #0369a1;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   padding: 2px 9px;
   border-radius: 999px;
-  font-weight: 700;
+  margin-bottom: 2px;
 }
 
-.verified-pill {
-  background: var(--green-soft);
-  color: #15803d;
-  font-size: 11px;
-  padding: 2px 9px;
-  border-radius: 999px;
+.vs-tour-info-col h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.25;
+}
+
+.vs-t-venue {
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.vs-tour-arrow {
+  display: flex;
+  align-items: center;
+  font-size: 22px;
+  color: #94a3b8;
   font-weight: 700;
 }
 
@@ -575,13 +554,13 @@ textarea:focus {
 .vs-event-header {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 14px;
 }
 
 .vs-back-circle {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: transparent;
   color: var(--navy);
@@ -591,25 +570,18 @@ textarea:focus {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding-bottom: 4px;
 }
 
 .vs-event-header h1 {
   font-size: 20px;
   font-weight: 800;
   color: var(--navy);
-  line-height: 1.2;
 }
 
-.vs-venue-sub {
-  font-size: 14px;
-  color: var(--text-soft);
-  margin-top: 2px;
-}
-
+.vs-venue-sub,
 .vs-date-sub {
   font-size: 14px;
-  color: var(--navy);
+  color: var(--text-soft);
   margin-top: 2px;
 }
 
@@ -621,7 +593,6 @@ textarea:focus {
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 12px;
-  background: #ffffff;
 }
 
 .vs-date-bar-left {
@@ -696,7 +667,7 @@ textarea:focus {
   margin-bottom: 14px;
 }
 
-/* Arena Map Screen 1 */
+/* Arena Map */
 .vs-map-box {
   background: #f8fafc;
   border: 1px solid var(--border);
@@ -711,7 +682,7 @@ textarea:focus {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  min-width: 320px;
+  min-width: 300px;
 }
 
 .vs-ring-left,
@@ -724,8 +695,8 @@ textarea:focus {
 }
 
 .vs-sec {
-  min-width: 38px;
-  height: 30px;
+  min-width: 36px;
+  height: 29px;
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -735,44 +706,22 @@ textarea:focus {
   border: 1px solid rgba(15, 23, 42, 0.12);
 }
 
-.vs-sec.blue {
-  background: #60a5fa;
-  color: #0f172a;
-}
-
-.vs-sec.pink {
-  background: #ec4899;
-  color: #ffffff;
-}
-
-.vs-sec.gray {
-  background: #ffffff;
-  color: var(--navy);
-  border: 1.5px solid #94a3b8;
-}
-
-.vs-sec.pink-active {
-  background: #f472b6;
-  color: #0f172a;
-  border: 2px solid #be185d;
-}
-
-.vs-sec.teal-selected {
-  background: #5eead4;
-  color: #0f172a;
-  border: 2px solid #0f766e;
-}
+.vs-sec.blue { background: #60a5fa; color: #0f172a; }
+.vs-sec.pink { background: #ec4899; color: #ffffff; }
+.vs-sec.gray { background: #ffffff; color: var(--navy); border: 1.5px solid #94a3b8; }
+.vs-sec.pink-active { background: #f472b6; color: #0f172a; border: 2px solid #be185d; }
+.vs-sec.teal-selected { background: #5eead4; color: #0f172a; border: 2px solid #0f766e; }
 
 .vs-center-arena {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 6px 0;
+  gap: 10px;
+  margin: 4px 0;
 }
 
 .vs-stage-circle {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: #0b1437;
   color: #fff;
@@ -781,13 +730,12 @@ textarea:focus {
   justify-content: center;
   font-size: 9px;
   font-weight: 900;
-  letter-spacing: 0.5px;
 }
 
 .vs-floor-box {
   background: #fca5a5;
   color: #7f1d1d;
-  padding: 16px 34px;
+  padding: 15px 32px;
   border-radius: 6px;
   font-weight: 800;
   font-size: 12px;
@@ -796,7 +744,7 @@ textarea:focus {
 .vs-mix-box {
   background: #cbd5e1;
   color: #334155;
-  padding: 10px 8px;
+  padding: 9px 8px;
   border-radius: 4px;
   font-size: 9px;
   font-weight: 800;
@@ -809,11 +757,11 @@ textarea:focus {
 
 .vs-price-bubble {
   position: absolute;
-  top: -28px;
-  right: -8px;
+  top: -26px;
+  right: -6px;
   background: #0b1437;
   color: #ffffff;
-  padding: 3px 7px;
+  padding: 2px 6px;
   border-radius: 6px;
   font-size: 11px;
   font-weight: 800;
@@ -865,8 +813,8 @@ textarea:focus {
 
 .vs-thumb-box {
   position: relative;
-  width: 82px;
-  height: 60px;
+  width: 80px;
+  height: 58px;
   border-radius: 6px;
   background: #e2e8f0;
   overflow: hidden;
@@ -889,8 +837,8 @@ textarea:focus {
 }
 
 .vs-thumb-mini {
-  width: 60px;
-  height: 34px;
+  width: 58px;
+  height: 32px;
   border-radius: 999px;
   border: 2px solid #94a3b8;
   background: #f8fafc;
@@ -900,7 +848,7 @@ textarea:focus {
 .vs-mini-stage {
   position: absolute;
   left: 8px;
-  top: 11px;
+  top: 10px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -919,6 +867,7 @@ textarea:focus {
 
 .vs-listing-mid {
   flex: 1;
+  min-width: 0;
 }
 
 .vs-listing-mid h3 {
@@ -991,13 +940,6 @@ textarea:focus {
   margin-left: 2px;
 }
 
-.vs-bottom-hint {
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--muted);
-  margin-top: 16px;
-}
-
 /* ================= CHECKOUT SCREEN (SCREEN 2) ================= */
 .vs-checkout-top {
   position: relative;
@@ -1062,7 +1004,7 @@ textarea:focus {
   background: #ffffff;
   border: 1.5px solid #94a3b8;
   color: var(--navy);
-  padding: 18px 36px;
+  padding: 18px 34px;
   border-radius: 6px;
   font-weight: 800;
   font-size: 12px;
@@ -1092,7 +1034,7 @@ textarea:focus {
 }
 
 .vs-section-summary h1 {
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 900;
   color: var(--navy);
   margin: 2px 0;
@@ -1149,7 +1091,7 @@ textarea:focus {
 }
 
 .vs-summary-price {
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 900;
   color: var(--navy);
   line-height: 1.15;
@@ -1167,9 +1109,7 @@ textarea:focus {
   margin: 18px 0;
 }
 
-.vs-value-section {
-  margin-bottom: 8px;
-}
+.vs-value-section { margin-bottom: 8px; }
 
 .vs-value-header {
   display: flex;
@@ -1197,10 +1137,7 @@ textarea:focus {
   margin-bottom: 16px;
 }
 
-.vs-info-icon {
-  font-size: 20px;
-  line-height: 1.2;
-}
+.vs-info-icon { font-size: 20px; }
 
 .vs-info-row h3 {
   font-size: 17px;
@@ -1251,9 +1188,7 @@ textarea:focus {
   margin-top: 8px;
 }
 
-.vs-qty-box {
-  flex: 1;
-}
+.vs-qty-box { flex: 1; }
 
 .vs-qty-box select {
   width: 100%;
@@ -1279,7 +1214,7 @@ textarea:focus {
   background: var(--pink-dark);
 }
 
-/* ================= RECEIPT & MY BOOKINGS & ADMIN ================= */
+/* ================= RECEIPT, MY BOOKINGS & ADMIN ================= */
 .order-summary-table {
   background: var(--bg-soft);
   border: 1px solid var(--border);
@@ -1335,11 +1270,12 @@ textarea:focus {
   color: var(--navy);
 }
 
-.booking-id-box {
+.booking-id-box,
+.booking-id-strip {
   background: var(--primary-soft);
   border: 1px solid #bfdbfe;
   border-radius: 10px;
-  padding: 14px 16px;
+  padding: 12px 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1347,9 +1283,16 @@ textarea:focus {
   flex-wrap: wrap;
 }
 
-.booking-id-value {
+.booking-id-strip {
+  margin: 12px 0;
+  background: var(--bg-soft);
+  border-color: var(--border);
+}
+
+.booking-id-value,
+.mono-id {
   font-family: ui-monospace, monospace;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
   color: var(--primary-dark);
   word-break: break-all;
@@ -1358,10 +1301,15 @@ textarea:focus {
 .copy-btn {
   background: var(--navy);
   color: #fff;
-  padding: 9px 14px;
+  padding: 8px 14px;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 700;
+}
+
+.small-copy {
+  padding: 6px 10px;
+  font-size: 12px;
 }
 
 .support-message {
@@ -1409,6 +1357,63 @@ textarea:focus {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px 18px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.booking-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.booking-card-top h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.booking-items-list {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.booking-item-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.booking-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.booking-total {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.small-btn {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.pending-warning {
+  color: #b45309;
+  font-size: 13px;
+  margin-top: 8px;
+  font-weight: 600;
 }
 
 .status-badge {
@@ -1517,15 +1522,8 @@ textarea:focus {
   gap: 20px;
 }
 
-.footer h4 {
-  color: #fff;
-  margin-bottom: 6px;
-}
-
-.footer p {
-  color: #94a3b8;
-  font-size: 13px;
-}
+.footer h4 { color: #fff; margin-bottom: 6px; }
+.footer p { color: #94a3b8; font-size: 13px; }
 
 .footer-copy {
   text-align: center;
@@ -1602,37 +1600,8 @@ textarea:focus {
     text-align: center;
   }
 
-  .hero h1 {
-    font-size: 30px;
-  }
-
-  .hero-search {
-    flex-direction: column;
-  }
-
-  .tour-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .tour-date {
-    flex-direction: row;
-    gap: 8px;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    padding: 0 0 8px;
-    width: 100%;
-    align-items: baseline;
-  }
-
-  .tour-time {
-    margin-left: auto;
-    margin-top: 0;
-  }
-
-  .tour-action .btn {
-    width: 100%;
-  }
+  .hero h1 { font-size: 30px; }
+  .hero-search { flex-direction: column; }
 
   .support-contact-grid {
     grid-template-columns: 1fr;

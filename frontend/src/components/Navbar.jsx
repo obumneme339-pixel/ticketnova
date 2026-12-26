@@ -17,7 +17,6 @@ export default function Navbar() {
           TICKET<span>NOVA</span>
         </Link>
 
-        {/* Mobile three-line button */}
         <button
           className="menu-toggle"
           onClick={() => setMenuOpen(!menuOpen)}

@@ -4,7 +4,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AuthModal from '../components/AuthModal';
 
-// Change these two lines later when you have real support email & WhatsApp
+// Change these later when your real support email & WhatsApp are ready
 const SUPPORT_EMAIL = 'support@ticketnova.com';
 const SUPPORT_WHATSAPP = '+1 (800) 555-0199';
 
@@ -89,11 +89,7 @@ export default function Checkout() {
       : 'Row 22';
 
   const scoreText =
-    ticket.tier === 'vip'
-      ? '9.4'
-      : ticket.tier === 'premium'
-      ? '7.8'
-      : '8.1';
+    ticket.tier === 'vip' ? '9.4' : ticket.tier === 'premium' ? '7.8' : '8.1';
 
   const scoreLabel =
     ticket.tier === 'vip'
@@ -168,7 +164,6 @@ export default function Checkout() {
       <div className="vs-container">
         {!booking ? (
           <>
-            {/* Back arrow + Large Arena Map */}
             <div className="vs-checkout-top">
               <button
                 className="vs-square-back"
@@ -178,7 +173,6 @@ export default function Checkout() {
               </button>
 
               <div className="vs-large-map">
-                {/* Left column */}
                 <div className="vs-map-col">
                   <div className="vs-sec gray">203</div>
                   <div className="vs-sec gray">202</div>
@@ -188,7 +182,6 @@ export default function Checkout() {
                   <div className="vs-sec gray">101</div>
                 </div>
 
-                {/* Top row */}
                 <div className="vs-map-top-row">
                   <div className="vs-sec gray">105</div>
                   <div className="vs-sec gray">106</div>
@@ -197,7 +190,6 @@ export default function Checkout() {
                   <div className="vs-sec gray">109</div>
                 </div>
 
-                {/* Center court */}
                 <div className="vs-map-center-row">
                   <div className="vs-stage-pill">STAGE</div>
                   <div className="vs-floor-rect">FLOOR</div>
@@ -221,7 +213,6 @@ export default function Checkout() {
                   </div>
                 </div>
 
-                {/* Bottom row */}
                 <div className="vs-map-bottom-row">
                   <div className="vs-sec gray">121</div>
                   <div className="vs-sec gray">120</div>
@@ -233,7 +224,6 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* Section Summary */}
             <div className="vs-section-summary">
               <div>
                 <p className="vs-lowest-green">Lowest Price in Section</p>
@@ -241,10 +231,7 @@ export default function Checkout() {
                 <p className="vs-row-super">
                   {rowName} | <span className="vs-check-badge">✔</span> Super Seller
                 </p>
-                <Link
-                  to={`/events/${event._id}`}
-                  className="vs-pink-link"
-                >
+                <Link to={`/events/${event._id}`} className="vs-pink-link">
                   See all tickets in this section
                 </Link>
               </div>
@@ -263,7 +250,6 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Value box */}
             <div className="vs-value-section">
               <div className="vs-value-header">
                 <span className="vs-score-pill">{scoreText}</span>
@@ -277,7 +263,6 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Event info */}
             <div className="vs-info-row">
               <span className="vs-info-icon">📅</span>
               <div>
@@ -286,7 +271,6 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* Venue info */}
             <div className="vs-info-row">
               <span className="vs-info-icon">📍</span>
               <div>
@@ -301,15 +285,11 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Delivery / Email + Checkout Bar */}
             <div className="vs-delivery-section">
               <h4>DELIVERY</h4>
 
               {showEmailStep ? (
-                <form
-                  className="vs-email-form"
-                  onSubmit={handleConfirmBooking}
-                >
+                <form className="vs-email-form" onSubmit={handleConfirmBooking}>
                   <label htmlFor="receive-email">
                     Enter your email address to receive tickets:
                   </label>
@@ -382,16 +362,9 @@ export default function Checkout() {
                   </button>
                 </div>
               )}
-
-              {error && !showEmailStep && (
-                <p className="error-text" style={{ marginTop: '10px' }}>
-                  {error}
-                </p>
-              )}
             </div>
           </>
         ) : (
-          /* Receipt */
           <div className="receipt-card" style={{ marginTop: '20px' }}>
             <div className="receipt-header">
               <div>
@@ -411,11 +384,7 @@ export default function Checkout() {
                 <span className="info-label">BOOKING ID</span>
                 <div className="booking-id-value">{booking._id}</div>
               </div>
-              <button
-                type="button"
-                className="copy-btn"
-                onClick={handleCopyId}
-              >
+              <button type="button" className="copy-btn" onClick={handleCopyId}>
                 {copiedId ? 'Copied ✓' : 'Copy Booking ID'}
               </button>
             </div>
