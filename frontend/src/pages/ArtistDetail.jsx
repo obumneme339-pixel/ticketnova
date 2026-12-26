@@ -43,25 +43,49 @@ export default function ArtistDetail() {
     );
   }
 
+  // Use first event's title as tour subtitle if it contains a tour name
+  const firstTitle = events[0]?.title || '';
+  const tourSubtitle = firstTitle.includes(':')
+    ? firstTitle.split(':').slice(1).join(':').trim()
+    : artist.category?.name || 'Live Tour 2026/2027';
+
   return (
-    <div className="tour-page">
-      {/* Compact Artist Top Header (Vivid style) */}
-      <div className="tour-top-bar">
-        <button
-          className="vs-square-back"
-          onClick={() => navigate(-1)}
-          aria-label="Back"
-        >
-          ←
-        </button>
-        <div className="tour-top-info">
-          <h1>{artist.name}</h1>
-          <p>{artist.category?.name || 'Live Tour'} • {events.length} Upcoming {events.length === 1 ? 'Show' : 'Shows'}</p>
-        </div>
+    <div className="vs-page">
+      {/* Top resale notice bar */}
+      <div className="vs-notice-bar">
+        All resale ticket prices may be above or below face value.
       </div>
 
-      <div className="container" style={{ paddingTop: '10px' }}>
-        <h2 className="section-title">{artist.name} Tour Dates</h2>
+      {/* Artist Banner Photo */}
+      <div className="artist-hero-banner">
+        <img
+          src={artist.imageUrl}
+          alt={artist.name}
+          className="artist-hero-img"
+        />
+      </div>
+
+      {/* Artist Title Block */}
+      <div className="artist-title-block">
+        <h1>{artist.name} Tickets</h1>
+        <p className="artist-tour-subtitle">{tourSubtitle}</p>
+
+        <button
+          type="button"
+          className="vs-date-pill-btn"
+          onClick={() => {
+            const el = document.getElementById('tour-dates-list');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          }}
+        >
+          <span>📅</span> Date
+        </button>
+      </div>
+
+      <div className="artist-dates-wrap" id="tour-dates-list">
+        <h2 className="artist-dates-heading">
+          {artist.name} Tour Dates
+        </h2>
 
         {events.length === 0 ? (
           <div className="empty-box">
@@ -79,15 +103,13 @@ export default function ArtistDetail() {
               });
               const dayNum = d.getDate();
               const year = d.getFullYear();
-              const time = d.toLocaleTimeString('en-US', {
-                hour: 'numeric',
-                minute: '2-digit',
-              }).toLowerCase().replace(' ', '');
-
-              const showArtistName =
-                ev.title?.toLowerCase().includes(artist.name.toLowerCase())
-                  ? artist.name
-                  : ev.title || artist.name;
+              const time = d
+                .toLocaleTimeString('en-US', {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })
+                .toLowerCase()
+                .replace(' ', '');
 
               return (
                 <Link
@@ -95,7 +117,6 @@ export default function ArtistDetail() {
                   to={`/events/${ev._id}`}
                   className="vs-tour-row"
                 >
-                  {/* Left date column */}
                   <div className="vs-tour-date-col">
                     <span className="vs-t-day">{dayName}</span>
                     <span className="vs-t-month">
@@ -105,18 +126,17 @@ export default function ArtistDetail() {
                     <span className="vs-t-time">{time}</span>
                   </div>
 
-                  {/* Right info column */}
                   <div className="vs-tour-info-col">
                     {idx < 2 && (
-                      <span className="vs-deals-pill">💰 Deals Available</span>
+                      <span className="vs-deals-pill">
+                        💰 Deals Available
+                      </span>
                     )}
-                    <h3>{showArtistName}</h3>
+                    <h3>{artist.name}</h3>
                     <p className="vs-t-venue">
                       {ev.venue?.name} • {ev.venue?.city}
                     </p>
                   </div>
-
-                  <div className="vs-tour-arrow">›</div>
                 </Link>
               );
             })}
