@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
+import {
+  useParams,
+  useSearchParams,
+  Link,
+  useNavigate,
+} from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import AuthModal from '../components/AuthModal';
-
-const SUPPORT_EMAIL = 'support@ticketnova.com';
-const SUPPORT_WHATSAPP = '+1 (800) 555-0199';
-const SUPPORT_TELEGRAM = '@TicketNovaSupport';
+import { TELEGRAM_LINK } from '../config/support';
 
 export default function Checkout() {
   const { ticketId } = useParams();
@@ -160,6 +162,7 @@ export default function Checkout() {
       const res = await api.post('/bookings', {
         eventId: event._id,
         items: [{ ticketId: ticket._id, quantity }],
+        contactEmail: email,
       });
       setBooking(res.data.booking);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -196,15 +199,17 @@ export default function Checkout() {
             <div className="zone-status-bar">
               <span className="zone-status-label">SELECTED TICKET</span>
               <strong className="zone-status-value">
-                {shortLabel} ({sectionName}) — ${ticket.price.toLocaleString()} ea
+                {shortLabel} ({sectionName}) — ${ticket.price.toLocaleString()}{' '}
+                ea
               </strong>
             </div>
 
-            {/* Professional Arena Map at Checkout */}
+            {/* Arena Map */}
             <div className="vs-checkout-top">
               <button
                 className="vs-square-back"
                 onClick={() => navigate(`/events/${event._id}`)}
+                aria-label="Back"
               >
                 ←
               </button>
@@ -234,7 +239,9 @@ export default function Checkout() {
                       <div
                         key={num}
                         className={`pro-sec pro-pink ${
-                          isPremium && num === '101' ? 'pro-pink-selected' : ''
+                          isPremium && num === '101'
+                            ? 'pro-pink-selected'
+                            : ''
                         }`}
                       >
                         {num}
@@ -285,7 +292,9 @@ export default function Checkout() {
                       <div
                         key={num}
                         className={`pro-sec pro-pink ${
-                          isPremium && num === '106' ? 'pro-pink-selected' : ''
+                          isPremium && num === '106'
+                            ? 'pro-pink-selected'
+                            : ''
                         }`}
                       >
                         {num}
@@ -314,10 +323,13 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* Section Summary Card */}
+            {/* Section Summary */}
             <div className="vs-section-summary">
               <div>
-                <span className="zone-pill blue" style={{ display: 'inline-block', marginBottom: '8px' }}>
+                <span
+                  className="zone-pill blue"
+                  style={{ display: 'inline-block', marginBottom: '8px' }}
+                >
                   {shortLabel}
                 </span>
                 <p className="vs-lowest-green">{subtitle}</p>
@@ -388,7 +400,7 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Delivery & Action */}
+            {/* Delivery + Action */}
             <div className="vs-delivery-section">
               <h4>{t('delivery')}</h4>
 
@@ -423,7 +435,9 @@ export default function Checkout() {
                       <label className="qty-label">QUANTITY</label>
                       <select
                         value={quantity}
-                        onChange={(e) => setQuantity(Number(e.target.value))}
+                        onChange={(e) =>
+                          setQuantity(Number(e.target.value))
+                        }
                       >
                         {Array.from({ length: maxQty }, (_, i) => i + 1).map(
                           (n) => (
@@ -454,7 +468,9 @@ export default function Checkout() {
                       <label className="qty-label">QUANTITY</label>
                       <select
                         value={quantity}
-                        onChange={(e) => setQuantity(Number(e.target.value))}
+                        onChange={(e) =>
+                          setQuantity(Number(e.target.value))
+                        }
                       >
                         {Array.from({ length: maxQty }, (_, i) => i + 1).map(
                           (n) => (
@@ -480,7 +496,7 @@ export default function Checkout() {
             </div>
           </>
         ) : (
-          /* PROFESSIONAL RECEIPT */
+          /* ================= RECEIPT ================= */
           <div className="receipt-card">
             <div className="receipt-header">
               <div>
@@ -561,6 +577,7 @@ export default function Checkout() {
               <strong>${booking.totalAmount?.toLocaleString()}</strong>
             </div>
 
+            {/* Support Block — Telegram only, link is hidden behind button */}
             <div className="support-message">
               <h3>{t('supportTitle')}</h3>
               <p>
@@ -574,9 +591,7 @@ export default function Checkout() {
                 </div>
                 <div className="payment-step">
                   <span className="step-num">2</span>
-                  <span>
-                    Message TicketNova Support via WhatsApp, Email, or Telegram
-                  </span>
+                  <span>Tap "Contact Support" below and send us your Booking ID</span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">3</span>
@@ -589,29 +604,37 @@ export default function Checkout() {
 
               <div className="support-contact-grid">
                 <div className="support-contact-item">
-                  <span className="info-label">{t('emailSupport')}</span>
-                  <strong>{SUPPORT_EMAIL}</strong>
-                </div>
-                <div className="support-contact-item">
-                  <span className="info-label">{t('whatsappSupport')}</span>
-                  <strong>{SUPPORT_WHATSAPP}</strong>
-                </div>
-                <div className="support-contact-item">
-                  <span className="info-label">TELEGRAM SUPPORT</span>
-                  <strong>{SUPPORT_TELEGRAM}</strong>
-                </div>
-                <div className="support-contact-item">
                   <span className="info-label">BOOKING REFERENCE</span>
                   <strong>#{booking._id.slice(-6).toUpperCase()}</strong>
+                </div>
+
+                <div className="support-contact-item">
+                  <span className="info-label">SUPPORT</span>
+                  <a
+                    href={TELEGRAM_LINK}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="support-link"
+                  >
+                    Contact Support →
+                  </a>
                 </div>
               </div>
             </div>
 
             <div className="receipt-actions">
-              <Link to="/my-bookings" className="btn" style={{ flex: 1, padding: '14px' }}>
+              <Link
+                to="/my-bookings"
+                className="btn"
+                style={{ flex: 1, padding: '14px' }}
+              >
                 {t('viewMyBookings')}
               </Link>
-              <Link to="/events" className="btn-outline" style={{ flex: 1, padding: '14px' }}>
+              <Link
+                to="/events"
+                className="btn-outline"
+                style={{ flex: 1, padding: '14px' }}
+              >
                 {t('backToEvents')}
               </Link>
             </div>

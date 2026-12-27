@@ -3,6 +3,10 @@ import { useLanguage } from '../context/LanguageContext';
 export default function Footer() {
   const { t } = useLanguage();
 
+  const openSupport = () => {
+    window.dispatchEvent(new CustomEvent('open-ticketnova-support'));
+  };
+
   return (
     <footer className="footer">
       <div className="footer-inner">
@@ -15,8 +19,9 @@ export default function Footer() {
 
         <div>
           <h4>{t('supportTitleShort')}</h4>
-          <p>Email: support@ticketnova.com</p>
-          <p>WhatsApp: +1 (800) 555-0199</p>
+          <button type="button" className="footer-support-btn" onClick={openSupport}>
+            Contact Support
+          </button>
         </div>
 
         <div>
@@ -28,7 +33,8 @@ export default function Footer() {
       </div>
 
       <p className="footer-copy">
-        © {new Date().getFullYear()} TicketNova. {t('rights')} {t('resaleNotice')}
+        © {new Date().getFullYear()} TicketNova. {t('rights')}{' '}
+        {t('resaleNotice')}
       </p>
     </footer>
   );

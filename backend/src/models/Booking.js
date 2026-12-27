@@ -12,9 +12,16 @@ const bookingSchema = new mongoose.Schema(
       ref: 'Event',
       required: true,
     },
+    contactEmail: {
+      type: String,
+      default: '',
+    },
     items: [
       {
-        ticket: { type: mongoose.Schema.Types.ObjectId, ref: 'Ticket' },
+        ticket: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Ticket',
+        },
         tier: String,
         price: Number,
         quantity: Number,
