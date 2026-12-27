@@ -5,19 +5,27 @@ const Category = require('../models/Category');
 const TourDatePool = require('../models/TourDatePool');
 
 const MIN_UPCOMING_SHOWS = 5;
-
-const PRICES = {
-  standard: 500,
-  premium: 1000,
-  vip: 3200,
-  meet_greet: 6200,
-};
-
 const MEET_GREET_ARTISTS = ['matt-rife', 'andre-rieu'];
 
-// Exact JamBase trial key (fallback if .env isn't loaded)
-const FALLBACK_JAMBASE_KEY =
-  'jbd_trial_9U68YESG5xhX_XkRsAlYmeoTMz4Ju34mgX7FTlPZEuHl1';
+// Per-artist pricing — Standard = $500 for Matt Rife & André Rieu
+const ARTIST_PRICING = {
+  'matt-rife': { standard: 500, premium: 2300, vip: 3900, meet_greet: 4600 },
+  'andre-rieu': { standard: 500, premium: 2000, vip: 3500, meet_greet: 4000 },
+  'midnight-symphony': { standard: 450, premium: 1200, vip: 2800 },
+  'city-arena-basketball': { standard: 400, premium: 1100, vip: 2500 },
+  'broadway-spotlight': { standard: 520, premium: 1400, vip: 3200 },
+  'summer-sound-festival': { standard: 480, premium: 1500, vip: 3400 },
+};
+
+function getPricing(artist) {
+  return (
+    ARTIST_PRICING[artist.slug] || {
+      standard: 500,
+      premium: 1000,
+      vip: 3200,
+    }
+  );
+}
 
 const FALLBACK_VENUES = [
   { name: 'Grand Arena', city: 'New York, NY', address: '100 Arena Blvd' },
@@ -27,40 +35,38 @@ const FALLBACK_VENUES = [
   { name: 'Waterfront Grounds', city: 'Austin, TX', address: '500 Riverside Dr' },
 ];
 
-function getJamBaseKey() {
-  return process.env.JAMBASE_API_KEY || FALLBACK_JAMBASE_KEY;
-}
-
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function createTicketsForEvent(event, artist) {
+  const prices = getPricing(artist);
+
   const tiers = [
     {
       tier: 'standard',
-      price: PRICES.standard,
+      price: prices.standard,
       quantity: 100,
       description: 'Standard seating with full event access.',
     },
     {
       tier: 'premium',
-      price: PRICES.premium,
+      price: prices.premium,
       quantity: 50,
       description: 'Premium closer seating and faster entry.',
     },
     {
       tier: 'vip',
-      price: PRICES.vip,
+      price: prices.vip,
       quantity: 20,
       description: 'VIP front section, priority entry, and lounge access.',
     },
   ];
 
-  if (MEET_GREET_ARTISTS.includes(artist.slug)) {
+  if (MEET_GREET_ARTISTS.includes(artist.slug) && prices.meet_greet) {
     tiers.push({
       tier: 'meet_greet',
-      price: PRICES.meet_greet,
+      price: prices.meet_greet,
       quantity: 10,
       description: 'Official Meet & Greet package with photo opportunity.',
     });
@@ -188,14 +194,14 @@ async function replenishArtist(artist, minShows = MIN_UPCOMING_SHOWS) {
 
 async function replenishAllArtists(minShows = MIN_UPCOMING_SHOWS) {
   const artists = await Artist.find();
+
   for (const artist of artists) {
     await replenishArtist(artist, minShows);
   }
 }
 
-// Call JamBase /v3/events?artistName=... directly (proven to work)
 async function refreshPoolFromJamBase(artistName) {
-  const key = getJamBaseKey();
+  const key = process.env.JAMBASE_API_KEY;
   if (!key) return 0;
 
   try {
@@ -204,7 +210,7 @@ async function refreshPoolFromJamBase(artistName) {
 
     const url = `https://api.data.jambase.com/v3/events?artistName=${encodeURIComponent(
       artistName
-    )}&perPage=50`;
+    )}&perPage=100`;
 
     const res = await fetch(url, {
       headers: {
@@ -214,61 +220,32 @@ async function refreshPoolFromJamBase(artistName) {
     });
 
     if (!res.ok) {
-      console.log(
-        `[JamBase] Skipped "${artistName}" (HTTP ${res.status})`
-      );
+      console.log(`[JamBase] Request failed for ${artistName}: ${res.status}`);
       return 0;
     }
 
     const data = await res.json();
     const list = data.events || data.items || data.data || [];
-
-    if (!Array.isArray(list) || list.length === 0) {
-      console.log(`[JamBase] No upcoming music dates for "${artistName}"`);
-      return 0;
-    }
-
     let added = 0;
 
     for (const ev of list) {
-      const rawDate =
-        ev.startDate ||
-        ev.startDateUTC ||
-        ev.date ||
-        ev.startTime ||
-        ev.start ||
-        '';
+      const rawDate = ev.startDate || ev.startTime || ev.date || '';
       const date = new Date(rawDate);
       if (isNaN(date) || date < new Date()) continue;
 
-      const loc = ev.location || ev.venue || {};
-      const venueName =
-        loc.name || loc.venueName || ev.venueName || 'TBA';
-
-      const cityObj = loc.address?.addressLocality || loc.city || {};
-      const regionObj = loc.address?.addressRegion || loc.state || {};
-
-      const cityName =
-        typeof cityObj === 'string'
-          ? cityObj
-          : cityObj.name || loc.cityName || '';
-      const regionName =
-        typeof regionObj === 'string'
-          ? regionObj
-          : regionObj.name || loc.stateName || '';
-
+      const venue = ev.venue || {};
+      const venueName = venue.name || ev.venueName || 'TBA';
       const city =
-        [cityName, regionName].filter(Boolean).join(', ') || 'TBA';
+        venue.city?.name ||
+        venue.city ||
+        [venue.city, venue.state].filter(Boolean).join(', ') ||
+        'TBA';
 
-      const address =
-        loc.address?.streetAddress ||
-        loc.streetAddress ||
-        loc.address ||
-        '';
+      const title = ev.title || ev.name || `${artistName}: Live Tour`;
 
-      const title = ev.name || ev.title || `${artistName}: Live Tour`;
+      let imageUrl =
+        (ev.image && (ev.image.url || ev.image)) || artist.imageUrl || '';
 
-      let imageUrl = artist.imageUrl || '';
       if (artist.slug === 'matt-rife' && !imageUrl) {
         imageUrl = '/matt-rife.jpg';
       }
@@ -284,7 +261,7 @@ async function refreshPoolFromJamBase(artistName) {
           date,
           venueName,
           city,
-          address,
+          address: venue.address || '',
           title,
           imageUrl,
           promoted: false,
@@ -294,13 +271,8 @@ async function refreshPoolFromJamBase(artistName) {
     }
 
     if (added > 0) {
-      console.log(
-        `[JamBase] ✅ Added ${added} new future date(s) for ${artistName}`
-      );
-    } else {
-      console.log(`[JamBase] 0 new dates added for ${artistName}`);
+      console.log(`[JamBase] Added ${added} new future date(s) for ${artistName}`);
     }
-
     return added;
   } catch (err) {
     console.log(`[JamBase] Sync error for ${artistName}:`, err.message);
@@ -318,28 +290,23 @@ function startReplenishScheduler(intervalMs = 60 * 60 * 1000) {
         console.log(`[replenish] Removed ${removed} past event(s)`);
       }
 
-      // Only query JamBase for artists in the Concerts and Music category
-      if (getJamBaseKey()) {
+      if (process.env.JAMBASE_API_KEY) {
         const musicCategory = await Category.findOne({
           slug: 'concerts-and-music',
         });
-
         const artists = await Artist.find();
-
         for (const artist of artists) {
           const isMusic =
             musicCategory &&
             artist.category &&
             artist.category.toString() === musicCategory._id.toString();
-
-          if (!isMusic) continue; // skip comedy, sports, theatre, festivals
-
+          if (!isMusic) continue;
           await refreshPoolFromJamBase(artist.name);
-          await sleep(1200); // polite delay so JamBase doesn't return 400/429
+          await sleep(1200);
         }
       } else {
         console.log(
-          '[replenish] No JamBase key available — using pool/fallback only'
+          '[replenish] No JamBase key loaded — using pool/fallback only'
         );
       }
 

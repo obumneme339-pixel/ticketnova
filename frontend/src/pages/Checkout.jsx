@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  useParams,
-  useSearchParams,
-  Link,
-  useNavigate,
-} from 'react-router-dom';
+import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -577,7 +572,7 @@ export default function Checkout() {
               <strong>${booking.totalAmount?.toLocaleString()}</strong>
             </div>
 
-            {/* Support Block — Telegram only, link is hidden behind button */}
+            {/* Support Block with big clickable Telegram button */}
             <div className="support-message">
               <h3>{t('supportTitle')}</h3>
               <p>
@@ -591,7 +586,7 @@ export default function Checkout() {
                 </div>
                 <div className="payment-step">
                   <span className="step-num">2</span>
-                  <span>Tap "Contact Support" below and send us your Booking ID</span>
+                  <span>Tap "Contact Support on Telegram" below and send us your Booking ID</span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">3</span>
@@ -607,19 +602,26 @@ export default function Checkout() {
                   <span className="info-label">BOOKING REFERENCE</span>
                   <strong>#{booking._id.slice(-6).toUpperCase()}</strong>
                 </div>
-
-                <div className="support-contact-item">
-                  <span className="info-label">SUPPORT</span>
-                  <a
-                    href={TELEGRAM_LINK}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="support-link"
-                  >
-                    Contact Support →
-                  </a>
-                </div>
               </div>
+
+              <a
+                href={TELEGRAM_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn"
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  marginTop: '14px',
+                  padding: '15px 18px',
+                  textAlign: 'center',
+                  fontSize: '15.5px',
+                  fontWeight: 800,
+                  borderRadius: '12px',
+                }}
+              >
+                💬 Contact Support on Telegram →
+              </a>
             </div>
 
             <div className="receipt-actions">
