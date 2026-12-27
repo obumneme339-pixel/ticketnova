@@ -7,10 +7,10 @@ const TourDatePool = require('../models/TourDatePool');
 const MIN_UPCOMING_SHOWS = 5;
 const MEET_GREET_ARTISTS = ['matt-rife', 'andre-rieu'];
 
-// Per-artist pricing — Standard = $500 for Matt Rife & André Rieu
+// Per-artist pricing — VIP = 2300 (Matt) / 2000 (André)
 const ARTIST_PRICING = {
-  'matt-rife': { standard: 500, premium: 2300, vip: 3900, meet_greet: 4600 },
-  'andre-rieu': { standard: 500, premium: 2000, vip: 3500, meet_greet: 4000 },
+  'matt-rife': { standard: 500, premium: 1200, vip: 2300, meet_greet: 4600 },
+  'andre-rieu': { standard: 500, premium: 1100, vip: 2000, meet_greet: 4000 },
   'midnight-symphony': { standard: 450, premium: 1200, vip: 2800 },
   'city-arena-basketball': { standard: 400, premium: 1100, vip: 2500 },
   'broadway-spotlight': { standard: 520, premium: 1400, vip: 3200 },
@@ -22,7 +22,7 @@ function getPricing(artist) {
     ARTIST_PRICING[artist.slug] || {
       standard: 500,
       premium: 1000,
-      vip: 3200,
+      vip: 2300,
     }
   );
 }

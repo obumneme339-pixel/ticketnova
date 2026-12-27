@@ -3,14 +3,14 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const Event = require('../models/Event');
 const Ticket = require('../models/Ticket');
-const Artist = require('../models/Artist'); // ✅ registers Artist model
+const Artist = require('../models/Artist'); // registers Artist model
 
 const FALLBACK_MONGO_URI =
   'mongodb://enehsomto778_db_user:SOMTO82231@ac-wmzgpoi-shard-00-00.kmnhoyd.mongodb.net:27017,ac-wmzgpoi-shard-00-01.kmnhoyd.mongodb.net:27017,ac-wmzgpoi-shard-00-02.kmnhoyd.mongodb.net:27017/ticketnova?ssl=true&replicaSet=atlas-oo018h-shard-0&authSource=admin';
 
 const ARTIST_PRICING = {
-  'matt-rife': { standard: 500, premium: 2300, vip: 3900, meet_greet: 4600 },
-  'andre-rieu': { standard: 500, premium: 2000, vip: 3500, meet_greet: 4000 },
+  'matt-rife': { standard: 500, premium: 1200, vip: 2300, meet_greet: 4600 },
+  'andre-rieu': { standard: 500, premium: 1100, vip: 2000, meet_greet: 4000 },
   'midnight-symphony': { standard: 450, premium: 1200, vip: 2800 },
   'city-arena-basketball': { standard: 400, premium: 1100, vip: 2500 },
   'broadway-spotlight': { standard: 520, premium: 1400, vip: 3200 },
