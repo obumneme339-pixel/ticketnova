@@ -11,6 +11,7 @@ import MyBookings from './pages/MyBookings';
 import CustomerDashboard from './pages/CustomerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import SellerDashboard from './pages/SellerDashboard';
+import SupportWidgets from './components/SupportWidgets';
 
 export default function App() {
   return (
@@ -31,6 +32,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <SupportWidgets />
     </div>
   );
 }
