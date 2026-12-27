@@ -2213,3 +2213,24 @@ textarea:focus {
     height: 52px;
   }
 }
+
+/* ================= PROFESSIONAL SVG META ICONS ================= */
+.meta-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.meta-icon-row svg {
+  flex-shrink: 0;
+  color: #93c5fd;
+}
+
+.vs-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #60a5fa;
+  flex-shrink: 0;
+  margin-top: 2px;
+}

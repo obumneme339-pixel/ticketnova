@@ -4,6 +4,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import AuthModal from '../components/AuthModal';
+import { CalendarIcon, PinIcon } from '../components/Icons';
 import { TELEGRAM_LINK } from '../config/support';
 
 export default function Checkout() {
@@ -372,9 +373,11 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Event + Venue */}
+            {/* Event + Venue with SVG icons */}
             <div className="vs-info-row">
-              <span className="vs-info-icon">📅</span>
+              <span className="vs-info-icon">
+                <CalendarIcon size={20} />
+              </span>
               <div>
                 <h3>{event.artist?.name || event.title}</h3>
                 <p>{formattedDate}</p>
@@ -382,7 +385,9 @@ export default function Checkout() {
             </div>
 
             <div className="vs-info-row">
-              <span className="vs-info-icon">📍</span>
+              <span className="vs-info-icon">
+                <PinIcon size={20} />
+              </span>
               <div>
                 <h3>{event.venue?.name}</h3>
                 <p>
@@ -572,7 +577,6 @@ export default function Checkout() {
               <strong>${booking.totalAmount?.toLocaleString()}</strong>
             </div>
 
-            {/* Support Block with big clickable Telegram button */}
             <div className="support-message">
               <h3>{t('supportTitle')}</h3>
               <p>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { CalendarIcon, PinIcon } from './Icons';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?auto=format&fit=crop&w=1200&q=80';
@@ -43,9 +44,16 @@ export default function EventCard({ event }) {
           </Link>
         )}
 
-        <p className="card-meta">📅 {formattedDate}</p>
-        <p className="card-meta">
-          📍 {event.venue?.name}, {event.venue?.city}
+        <p className="card-meta meta-icon-row">
+          <CalendarIcon size={14} />
+          <span>{formattedDate}</span>
+        </p>
+
+        <p className="card-meta meta-icon-row">
+          <PinIcon size={14} />
+          <span>
+            {event.venue?.name}, {event.venue?.city}
+          </span>
         </p>
 
         <div className="card-footer">

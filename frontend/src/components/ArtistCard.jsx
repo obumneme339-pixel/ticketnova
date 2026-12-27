@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { CalendarIcon, MicIcon, PinIcon } from './Icons';
 
 export default function ArtistCard({ artist }) {
   const { t } = useLanguage();
@@ -31,17 +32,32 @@ export default function ArtistCard({ artist }) {
       <div className="card-body">
         <h3 className="card-title">{artist.name}</h3>
 
-        <p style={{ color: '#64748b', fontSize: '13px', lineHeight: 1.4 }}>
-          {artist.bio ? artist.bio.slice(0, 85) + (artist.bio.length > 85 ? '...' : '') : ''}
+        <p style={{ color: 'var(--muted)', fontSize: '13px', lineHeight: 1.4 }}>
+          {artist.bio
+            ? artist.bio.slice(0, 85) + (artist.bio.length > 85 ? '...' : '')
+            : ''}
         </p>
 
-        <p className="card-meta">
-          🎤 {artist.showCount} {artist.showCount === 1 ? t('show') : t('shows')}
+        <p className="card-meta meta-icon-row">
+          <MicIcon size={14} />
+          <span>
+            {artist.showCount} {artist.showCount === 1 ? t('show') : t('shows')}
+          </span>
         </p>
 
-        {nextDate && <p className="card-meta">📅 {nextDate}</p>}
+        {nextDate && (
+          <p className="card-meta meta-icon-row">
+            <CalendarIcon size={14} />
+            <span>{nextDate}</span>
+          </p>
+        )}
 
-        {artist.nextVenue && <p className="card-meta">📍 {artist.nextVenue}</p>}
+        {artist.nextVenue && (
+          <p className="card-meta meta-icon-row">
+            <PinIcon size={14} />
+            <span>{artist.nextVenue}</span>
+          </p>
+        )}
 
         <div className="card-footer">
           <Link
