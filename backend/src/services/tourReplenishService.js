@@ -9,8 +9,8 @@ const MEET_GREET_ARTISTS = ['matt-rife', 'andre-rieu'];
 
 // Per-artist pricing — VIP = 2300 (Matt) / 2000 (André)
 const ARTIST_PRICING = {
-  'matt-rife': { standard: 500, premium: 1200, vip: 2300, meet_greet: 4600 },
-  'andre-rieu': { standard: 500, premium: 1100, vip: 2000, meet_greet: 4000 },
+  'matt-rife': { standard: 500, premium: 1000, vip: 2300, meet_greet: 4600 },
+  'andre-rieu': { standard: 500, premium: 1000, vip: 2000, meet_greet: 4000 },
   'midnight-symphony': { standard: 450, premium: 1200, vip: 2800 },
   'city-arena-basketball': { standard: 400, premium: 1100, vip: 2500 },
   'broadway-spotlight': { standard: 520, premium: 1400, vip: 3200 },
