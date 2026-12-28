@@ -2642,3 +2642,163 @@ textarea:focus {
     justify-content: center;
   }
 }
+
+/* ================= HIDE TAWK.TO DEFAULT LAUNCHER (NO FLASH) ================= */
+#tawk-bubble-container,
+#tawk-bubble-iframe,
+.tawk-min-container,
+iframe#tawk-bubble-iframe,
+div[id^="tawk-bubble"],
+div[class*="tawk-min-container"],
+#tawk-chat-bubble {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ================= FLOATING SUPPORT BUTTONS (STRAIGHT, PROFESSIONAL) ================= */
+.support-fab-stack {
+  position: fixed;
+  bottom: 20px;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.support-fab-stack-left {
+  left: 18px;
+  align-items: flex-start;
+}
+
+.support-fab-stack-right {
+  right: 18px;
+  align-items: flex-end;
+}
+
+.support-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  height: 46px;
+  border-radius: 999px;
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+/* Override any old fixed positioning from earlier CSS */
+.support-fab-stack .support-fab {
+  position: static;
+  bottom: auto;
+  left: auto;
+  right: auto;
+}
+
+.support-fab:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+}
+
+.support-fab svg {
+  flex-shrink: 0;
+}
+
+.support-fab-live {
+  background: linear-gradient(135deg, #3b82f6 0%, #ec4899 100%);
+  box-shadow: 0 10px 26px rgba(59, 130, 246, 0.45);
+}
+
+.support-fab-telegram {
+  background: linear-gradient(135deg, #229ed9 0%, #0088cc 100%);
+  box-shadow: 0 10px 26px rgba(0, 136, 204, 0.45);
+}
+
+.support-fab-label {
+  white-space: nowrap;
+}
+
+/* ================= FOOTER SUPPORT BUTTONS ================= */
+.footer-support-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-support-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-support-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  color: #e2e8f0 !important;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  width: fit-content;
+  max-width: 100%;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.footer-support-btn:hover {
+  background: rgba(59, 130, 246, 0.28);
+  transform: translateY(-1px);
+}
+
+.footer-support-btn svg {
+  flex-shrink: 0;
+  color: #93c5fd;
+}
+
+/* ================= MOBILE ================= */
+@media (max-width: 640px) {
+  .support-fab-stack {
+    bottom: 14px;
+    gap: 8px;
+  }
+
+  .support-fab-stack-left {
+    left: 12px;
+  }
+
+  .support-fab-stack-right {
+    right: 12px;
+  }
+
+  .support-fab {
+    padding: 10px 14px;
+    height: 42px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .support-fab-label {
+    display: none;
+  }
+
+  .support-fab {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+  }
+}
