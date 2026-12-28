@@ -1,19 +1,28 @@
 {
-  "name": "TicketNova",
+  "name": "TicketNova | Discover & Book Event Tickets",
   "short_name": "TicketNova",
   "description": "Discover and book tickets for concerts, comedy shows and live entertainment with TicketNova.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0b1430",
   "theme_color": "#0b1430",
-  "orientation": "portrait",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["entertainment", "events", "tickets"],
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "/favicon.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg?v=2",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
