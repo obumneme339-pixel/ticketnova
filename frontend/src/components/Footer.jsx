@@ -47,6 +47,8 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               className="footer-support-btn"
+              aria-label={`Telegram support ${TELEGRAM_HANDLE}`}
+              title="Telegram Support"
             >
               <svg
                 width="16"
@@ -60,7 +62,7 @@ export default function Footer() {
                   fill="currentColor"
                 />
               </svg>
-              Telegram Support {TELEGRAM_HANDLE}
+              Telegram Support
             </a>
           </div>
         </div>
