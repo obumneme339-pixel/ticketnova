@@ -6,73 +6,376 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TicketNova — Live Events Marketplace</title>
 
-    <!-- Inline preloader styles — appears instantly before JS loads -->
+    <!-- Inline preloader styles so the loader shows instantly before JS loads -->
     <style>
-      html, body {
+      html,
+      body {
         margin: 0;
         padding: 0;
         background: #0b1430;
       }
+
+      /* When skipping preloader due to 3-min session rule */
+      html.tn-skip-preloader #tn-preloader {
+        display: none !important;
+      }
+
       #tn-preloader {
         position: fixed;
         inset: 0;
         z-index: 99999;
         background:
-          radial-gradient(circle at 50% 30%, rgba(59, 130, 246, 0.28), transparent 55%),
-          radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.18), transparent 50%),
+          radial-gradient(circle at 50% 25%, rgba(59, 130, 246, 0.32), transparent 55%),
+          radial-gradient(circle at 85% 80%, rgba(236, 72, 153, 0.2), transparent 50%),
           linear-gradient(160deg, #050b1a 0%, #0b1430 48%, #1a0f38 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 20px;
-        transition: opacity 0.45s ease;
-        font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        gap: 18px;
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial,
+          sans-serif;
+        transition: opacity 0.5s ease, transform 0.5s ease;
+        overflow: hidden;
+        touch-action: none;
       }
+
       #tn-preloader.tn-preloader-hidden {
         opacity: 0;
+        transform: scale(1.02);
         pointer-events: none;
       }
+
+      .tn-pre-glow {
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(59, 130, 246, 0.35) 0%,
+          rgba(59, 130, 246, 0) 60%
+        );
+        filter: blur(10px);
+        animation: tn-glow-pulse 2.4s ease-in-out infinite;
+        pointer-events: none;
+      }
+
+      @keyframes tn-glow-pulse {
+        0%,
+        100% {
+          opacity: 0.6;
+          transform: scale(0.95);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.05);
+        }
+      }
+
+      .tn-pre-rings {
+        position: absolute;
+        width: 260px;
+        height: 260px;
+        pointer-events: none;
+      }
+
+      .tn-pre-rings span {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid rgba(96, 165, 250, 0.28);
+        animation: tn-ring 2.4s ease-out infinite;
+      }
+
+      .tn-pre-rings span:nth-child(2) {
+        inset: 26px;
+        border-color: rgba(244, 114, 182, 0.24);
+        animation-delay: 0.5s;
+      }
+
+      .tn-pre-rings span:nth-child(3) {
+        inset: 52px;
+        border-color: rgba(251, 191, 36, 0.2);
+        animation-delay: 1s;
+      }
+
+      @keyframes tn-ring {
+        0% {
+          transform: scale(0.85);
+          opacity: 0.85;
+        }
+        70% {
+          transform: scale(1.12);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1.12);
+          opacity: 0;
+        }
+      }
+
+      .tn-pre-icon {
+        position: relative;
+        z-index: 2;
+        width: 74px;
+        height: 74px;
+        filter: drop-shadow(0 8px 22px rgba(59, 130, 246, 0.55));
+        animation: tn-icon-pop 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+      }
+
+      @keyframes tn-icon-pop {
+        0% {
+          opacity: 0;
+          transform: scale(0.45) rotate(-14deg);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1) rotate(0);
+        }
+      }
+
       .tn-pre-logo {
+        position: relative;
+        z-index: 2;
         font-size: 34px;
         font-weight: 900;
-        letter-spacing: 1.5px;
+        letter-spacing: 1.6px;
         color: #ffffff;
-        text-shadow: 0 4px 24px rgba(59, 130, 246, 0.5);
+        text-shadow: 0 4px 24px rgba(59, 130, 246, 0.45);
+        animation: tn-logo-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) 0.12s both;
       }
+
       .tn-pre-logo span {
-        color: #60a5fa;
+        background: linear-gradient(90deg, #60a5fa, #f472b6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
       }
-      .tn-pre-spinner {
-        width: 46px;
-        height: 46px;
-        border-radius: 50%;
-        border: 3px solid rgba(148, 163, 184, 0.25);
-        border-top-color: #60a5fa;
-        border-right-color: #ec4899;
-        animation: tn-spin 0.85s linear infinite;
+
+      @keyframes tn-logo-in {
+        0% {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
       }
-      @keyframes tn-spin {
-        to { transform: rotate(360deg); }
-      }
-      .tn-pre-text {
+
+      .tn-pre-sub {
+        position: relative;
+        z-index: 2;
         font-size: 13px;
-        color: #94a3b8;
+        font-weight: 600;
         letter-spacing: 0.4px;
-        font-weight: 500;
+        color: #94a3b8;
+        animation: tn-sub-in 0.6s ease 0.3s both;
       }
+
+      @keyframes tn-sub-in {
+        0% {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .tn-pre-bar {
+        position: relative;
+        z-index: 2;
+        width: 190px;
+        height: 4px;
+        margin-top: 6px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.22);
+        overflow: hidden;
+      }
+
+      .tn-pre-bar-fill {
+        position: absolute;
+        inset: 0;
+        width: 45%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #3b82f6, #ec4899, #fbbf24);
+        animation: tn-bar-slide 1.3s ease-in-out infinite;
+      }
+
+      @keyframes tn-bar-slide {
+        0% {
+          left: -45%;
+          width: 45%;
+        }
+        50% {
+          left: 25%;
+          width: 55%;
+        }
+        100% {
+          left: 100%;
+          width: 45%;
+        }
+      }
+
+      .tn-pre-status {
+        position: relative;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-top: 2px;
+      }
+
+      .tn-pre-status .dot {
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #60a5fa;
+        animation: tn-dot 1.1s ease-in-out infinite;
+      }
+
+      .tn-pre-status .dot:nth-child(2) {
+        animation-delay: 0.15s;
+        background: #f472b6;
+      }
+
+      .tn-pre-status .dot:nth-child(3) {
+        animation-delay: 0.3s;
+        background: #fbbf24;
+      }
+
+      @keyframes tn-dot {
+        0%,
+        80%,
+        100% {
+          opacity: 0.35;
+          transform: translateY(0);
+        }
+        40% {
+          opacity: 1;
+          transform: translateY(-2px);
+        }
+      }
+
       @media (max-width: 480px) {
-        .tn-pre-logo { font-size: 28px; }
-        .tn-pre-spinner { width: 40px; height: 40px; }
+        .tn-pre-icon {
+          width: 64px;
+          height: 64px;
+        }
+        .tn-pre-logo {
+          font-size: 28px;
+        }
+        .tn-pre-rings {
+          width: 220px;
+          height: 220px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .tn-pre-glow,
+        .tn-pre-rings span,
+        .tn-pre-icon,
+        .tn-pre-logo,
+        .tn-pre-sub,
+        .tn-pre-bar-fill,
+        .tn-pre-status .dot {
+          animation: none !important;
+        }
       }
     </style>
+
+    <!-- 3-minute session rule -->
+    <script>
+      (function () {
+        try {
+          var KEY = 'tn_preloader_last_shown';
+          var WINDOW_MS = 3 * 60 * 1000; // 3 minutes
+          var now = Date.now();
+          var last = Number(sessionStorage.getItem(KEY) || '0');
+
+          if (last && now - last < WINDOW_MS) {
+            // Already shown within the last 3 minutes in this tab
+            document.documentElement.classList.add('tn-skip-preloader');
+            window.__tnPreloaderShown = false;
+          } else {
+            sessionStorage.setItem(KEY, String(now));
+            window.__tnPreloaderShown = true;
+          }
+        } catch (e) {
+          // If storage is blocked, still show preloader once
+          window.__tnPreloaderShown = true;
+        }
+      })();
+    </script>
   </head>
+
   <body>
     <!-- TicketNova loading preloader -->
-    <div id="tn-preloader" aria-hidden="true">
+    <div id="tn-preloader" role="status" aria-label="Loading TicketNova">
+      <div class="tn-pre-glow"></div>
+
+      <div class="tn-pre-rings">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+
+      <svg
+        class="tn-pre-icon"
+        viewBox="0 0 64 64"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient
+            id="tnPreGrad"
+            x1="0"
+            y1="0"
+            x2="64"
+            y2="64"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stop-color="#60a5fa" />
+            <stop offset="100%" stop-color="#ec4899" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M12 20h40a2 2 0 0 1 2 2v6a4 4 0 0 0 0 8v6a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2v-6a4 4 0 0 0 0-8v-6a2 2 0 0 1 2-2z"
+          fill="rgba(59,130,246,0.12)"
+          stroke="url(#tnPreGrad)"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M32 20v24"
+          stroke="url(#tnPreGrad)"
+          stroke-width="2"
+          stroke-dasharray="3 4"
+          opacity="0.75"
+        />
+        <circle cx="22" cy="32" r="2.2" fill="#60a5fa" />
+        <circle cx="42" cy="32" r="2.2" fill="#f472b6" />
+      </svg>
+
       <div class="tn-pre-logo">TICKET<span>NOVA</span></div>
-      <div class="tn-pre-spinner"></div>
-      <div class="tn-pre-text">Loading live events…</div>
+      <div class="tn-pre-sub">Find Your Next Unforgettable Live Experience</div>
+
+      <div class="tn-pre-bar">
+        <div class="tn-pre-bar-fill"></div>
+      </div>
+
+      <div class="tn-pre-status">
+        Loading live events
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
     </div>
 
     <div id="root"></div>
