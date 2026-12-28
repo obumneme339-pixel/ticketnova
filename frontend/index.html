@@ -2,11 +2,55 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TicketNova — Live Events Marketplace</title>
 
-    <!-- Inline preloader styles so the loader shows instantly before JS loads -->
+    <!-- ================= PRIMARY METADATA ================= -->
+    <title>TicketNova | Discover & Book Event Tickets</title>
+    <meta
+      name="description"
+      content="Discover and book tickets for concerts, comedy shows and live entertainment with TicketNova."
+    />
+    <meta name="application-name" content="TicketNova" />
+    <meta name="apple-mobile-web-app-title" content="TicketNova" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0b1430" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- ================= OPEN GRAPH (link previews) ================= -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TicketNova" />
+    <meta
+      property="og:title"
+      content="TicketNova | Discover & Book Event Tickets"
+    />
+    <meta
+      property="og:description"
+      content="Discover and book tickets for concerts, comedy shows and live entertainment with TicketNova."
+    />
+    <meta property="og:url" content="https://www.ticketnova.website/" />
+
+    <!-- ================= TWITTER CARD ================= -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="TicketNova | Discover & Book Event Tickets"
+    />
+    <meta
+      name="twitter:description"
+      content="Discover and book tickets for concerts, comedy shows and live entertainment with TicketNova."
+    />
+
+    <!-- ================= FAVICON + MANIFEST ================= -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- ================= PRELOADER STYLES ================= -->
     <style>
       html,
       body {
@@ -15,7 +59,6 @@
         background: #0b1430;
       }
 
-      /* When skipping preloader due to 3-min session rule */
       html.tn-skip-preloader #tn-preloader {
         display: none !important;
       }
@@ -300,7 +343,6 @@
           var last = Number(sessionStorage.getItem(KEY) || '0');
 
           if (last && now - last < WINDOW_MS) {
-            // Already shown within the last 3 minutes in this tab
             document.documentElement.classList.add('tn-skip-preloader');
             window.__tnPreloaderShown = false;
           } else {
@@ -308,7 +350,6 @@
             window.__tnPreloaderShown = true;
           }
         } catch (e) {
-          // If storage is blocked, still show preloader once
           window.__tnPreloaderShown = true;
         }
       })();

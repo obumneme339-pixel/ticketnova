@@ -1,0 +1,19 @@
+{
+  "name": "TicketNova",
+  "short_name": "TicketNova",
+  "description": "Discover and book tickets for concerts, comedy shows and live entertainment with TicketNova.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1430",
+  "theme_color": "#0b1430",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
