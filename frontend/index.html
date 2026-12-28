@@ -4,9 +4,77 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>TicketNova — Live Events Marketplace</title>
+
+    <!-- Inline preloader styles — appears instantly before JS loads -->
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #0b1430;
+      }
+      #tn-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background:
+          radial-gradient(circle at 50% 30%, rgba(59, 130, 246, 0.28), transparent 55%),
+          radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.18), transparent 50%),
+          linear-gradient(160deg, #050b1a 0%, #0b1430 48%, #1a0f38 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        transition: opacity 0.45s ease;
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      }
+      #tn-preloader.tn-preloader-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .tn-pre-logo {
+        font-size: 34px;
+        font-weight: 900;
+        letter-spacing: 1.5px;
+        color: #ffffff;
+        text-shadow: 0 4px 24px rgba(59, 130, 246, 0.5);
+      }
+      .tn-pre-logo span {
+        color: #60a5fa;
+      }
+      .tn-pre-spinner {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 3px solid rgba(148, 163, 184, 0.25);
+        border-top-color: #60a5fa;
+        border-right-color: #ec4899;
+        animation: tn-spin 0.85s linear infinite;
+      }
+      @keyframes tn-spin {
+        to { transform: rotate(360deg); }
+      }
+      .tn-pre-text {
+        font-size: 13px;
+        color: #94a3b8;
+        letter-spacing: 0.4px;
+        font-weight: 500;
+      }
+      @media (max-width: 480px) {
+        .tn-pre-logo { font-size: 28px; }
+        .tn-pre-spinner { width: 40px; height: 40px; }
+      }
+    </style>
   </head>
   <body>
+    <!-- TicketNova loading preloader -->
+    <div id="tn-preloader" aria-hidden="true">
+      <div class="tn-pre-logo">TICKET<span>NOVA</span></div>
+      <div class="tn-pre-spinner"></div>
+      <div class="tn-pre-text">Loading live events…</div>
+    </div>
+
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
