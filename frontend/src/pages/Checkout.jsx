@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
+import {
+  useParams,
+  useSearchParams,
+  Link,
+  useNavigate,
+} from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import AuthModal from '../components/AuthModal';
 import { CalendarIcon, PinIcon } from '../components/Icons';
-import { TELEGRAM_LINK } from '../config/support';
+import { TELEGRAM_LINK, openLiveChat } from '../config/support';
 
 export default function Checkout() {
   const { ticketId } = useParams();
@@ -373,7 +378,7 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Event + Venue with SVG icons */}
+            {/* Event + Venue */}
             <div className="vs-info-row">
               <span className="vs-info-icon">
                 <CalendarIcon size={20} />
@@ -590,7 +595,10 @@ export default function Checkout() {
                 </div>
                 <div className="payment-step">
                   <span className="step-num">2</span>
-                  <span>Tap "Contact Support on Telegram" below and send us your Booking ID</span>
+                  <span>
+                    Tap "Chat with Live Support" or "Contact us on Telegram"
+                    below and send us your Booking ID
+                  </span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">3</span>
@@ -607,25 +615,58 @@ export default function Checkout() {
                   <strong>#{booking._id.slice(-6).toUpperCase()}</strong>
                 </div>
               </div>
+            </div>
 
-              <a
-                href={TELEGRAM_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn"
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  marginTop: '14px',
-                  padding: '15px 18px',
-                  textAlign: 'center',
-                  fontSize: '15.5px',
-                  fontWeight: 800,
-                  borderRadius: '12px',
-                }}
-              >
-                💬 Contact Support on Telegram →
-              </a>
+            {/* ⭐ NEW: Need help with your booking? */}
+            <div className="need-help-section">
+              <h3>Need help with your booking?</h3>
+              <p>
+                Our support team is online and ready to help you complete
+                payment and receive your tickets.
+              </p>
+
+              <div className="need-help-actions">
+                <button
+                  type="button"
+                  className="need-help-btn live"
+                  onClick={openLiveChat}
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  Chat with Live Support
+                </button>
+
+                <a
+                  href={TELEGRAM_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="need-help-btn telegram"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M21.5 3.5L2.8 10.7c-1.1.4-1.1 1.5-.1 1.9l4.8 1.5 1.8 5.5c.3.8 1.2.9 1.8.3l2.7-2.5 4.7 3.5c.7.5 1.6.2 1.8-.7l3.1-15.2c.2-1-.6-1.7-1.9-1.5z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  Contact us on Telegram
+                </a>
+              </div>
             </div>
 
             <div className="receipt-actions">
