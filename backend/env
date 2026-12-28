@@ -1,3 +1,14 @@
 PORT=5000
+NODE_ENV=development
+
 MONGO_URI=mongodb://enehsomto778_db_user:SOMTO82231@ac-wmzgpoi-shard-00-00.kmnhoyd.mongodb.net:27017,ac-wmzgpoi-shard-00-01.kmnhoyd.mongodb.net:27017,ac-wmzgpoi-shard-00-02.kmnhoyd.mongodb.net:27017/ticketnova?ssl=true&replicaSet=atlas-oo018h-shard-0&authSource=admin
-JAMBASE_API_KEY=jbd_trial_9U68YESG5xhX_XkRsAlYmeoTMz4Ju34mgX7FTlPZEuHl1
+
+JWT_SECRET=ticketnova_super_secret_key_2026
+
+CLIENT_URL=http://localhost:5173
+FRONTEND_URL=http://localhost:5173
+
+JAMBASE_API_KEY=jbd_live_Wz3wbu1kXFeA_IUKYAl3hgLL7GmlZgRNSyArtRbcF31Yt
+
+TELEGRAM_BOT_TOKEN=your_bot_token_here
+TELEGRAM_CHAT_ID=@globalmanagementbookings

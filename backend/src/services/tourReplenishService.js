@@ -39,6 +39,24 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Daily call tracker (in-memory) so we never exceed ~800 calls/month
+let jamBaseCallsToday = 0;
+let jamBaseDayStamp = new Date().toDateString();
+const JAMBASE_DAILY_LIMIT = 30; // 30/day × 30 days = 900 (safe under 1000/month)
+
+function canCallJamBase() {
+  const today = new Date().toDateString();
+  if (today !== jamBaseDayStamp) {
+    jamBaseDayStamp = today;
+    jamBaseCallsToday = 0;
+  }
+  return jamBaseCallsToday < JAMBASE_DAILY_LIMIT;
+}
+
+function bumpJamBaseCalls() {
+  jamBaseCallsToday += 1;
+}
+
 async function createTicketsForEvent(event, artist) {
   const prices = getPricing(artist);
 
@@ -202,7 +220,17 @@ async function replenishAllArtists(minShows = MIN_UPCOMING_SHOWS) {
 
 async function refreshPoolFromJamBase(artistName) {
   const key = process.env.JAMBASE_API_KEY;
-  if (!key) return 0;
+  if (!key) {
+    console.log('[JamBase] No JAMBASE_API_KEY env var set');
+    return 0;
+  }
+
+  if (!canCallJamBase()) {
+    console.log(
+      `[JamBase] Daily cap reached (${JAMBASE_DAILY_LIMIT}) — skipping ${artistName}`
+    );
+    return 0;
+  }
 
   try {
     const artist = await Artist.findOne({ name: artistName });
@@ -211,6 +239,8 @@ async function refreshPoolFromJamBase(artistName) {
     const url = `https://api.data.jambase.com/v3/events?artistName=${encodeURIComponent(
       artistName
     )}&perPage=100`;
+
+    bumpJamBaseCalls();
 
     const res = await fetch(url, {
       headers: {
@@ -232,6 +262,11 @@ async function refreshPoolFromJamBase(artistName) {
       const rawDate = ev.startDate || ev.startTime || ev.date || '';
       const date = new Date(rawDate);
       if (isNaN(date) || date < new Date()) continue;
+
+      // Developer plan only returns events up to ~6 months ahead
+      const sixMonthsFromNow = new Date();
+      sixMonthsFromNow.setMonth(sixMonthsFromNow.getMonth() + 7);
+      if (date > sixMonthsFromNow) continue;
 
       const venue = ev.venue || {};
       const venueName = venue.name || ev.venueName || 'TBA';
@@ -272,6 +307,8 @@ async function refreshPoolFromJamBase(artistName) {
 
     if (added > 0) {
       console.log(`[JamBase] Added ${added} new future date(s) for ${artistName}`);
+    } else {
+      console.log(`[JamBase] 0 new dates for ${artistName}`);
     }
     return added;
   } catch (err) {
@@ -282,7 +319,11 @@ async function refreshPoolFromJamBase(artistName) {
 
 let replenishTimer = null;
 
-function startReplenishScheduler(intervalMs = 60 * 60 * 1000) {
+/**
+ * Runs every 24 hours (not hourly) to stay well under the
+ * JamBase Developer plan's 1,000 calls/month limit.
+ */
+function startReplenishScheduler(intervalMs = 24 * 60 * 60 * 1000) {
   const run = async () => {
     try {
       const removed = await cleanupPastEvents();
@@ -316,6 +357,7 @@ function startReplenishScheduler(intervalMs = 60 * 60 * 1000) {
     }
   };
 
+  // First run 3 seconds after server starts (so new dates sync on deploy)
   setTimeout(run, 3000);
 
   if (replenishTimer) clearInterval(replenishTimer);
