@@ -9,13 +9,9 @@ function escapeHtml(text = '') {
 
 function getConfig() {
   return {
-    token: process.env.TELEGRAM_BOT_TOKEN || '',
-    chatId: process.env.TELEGRAM_CHAT_ID || '@globalmanagementbookings',
-    clientUrl:
-      (process.env.CLIENT_URL || 'https://www.ticketnova.website').replace(
-        /\/+$/,
-        ''
-      ),
+    token: (process.env.TELEGRAM_BOT_TOKEN || '').trim(),
+    chatId: (process.env.TELEGRAM_CHAT_ID || '@globalmanagementbookings').trim(),
+    clientUrl: (process.env.CLIENT_URL || 'https://www.ticketnova.website').replace(/\/+$/, ''),
   };
 }
 
