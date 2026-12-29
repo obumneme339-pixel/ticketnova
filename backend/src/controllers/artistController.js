@@ -3,6 +3,14 @@ const Category = require('../models/Category');
 const Event = require('../models/Event');
 const Ticket = require('../models/Ticket');
 
+// Always feature these priority artists at top of Home page
+const PRIORITY_FEATURED_SLUGS = [
+  'matt-rife',
+  'andre-rieu',
+  'midnight-symphony',
+  'city-arena-basketball',
+];
+
 // GET /api/artists
 const getArtists = async (req, res) => {
   try {
@@ -42,7 +50,9 @@ const getArtists = async (req, res) => {
 
       const prices = tickets.map((t) => t.price);
       const nextEvent = events[0] || null;
-      const featured = events.some((e) => e.featured);
+      const featuredByEvent = events.some((e) => e.featured);
+      const featured =
+        featuredByEvent || PRIORITY_FEATURED_SLUGS.includes(artist.slug);
 
       enriched.push({
         ...artist.toObject(),
@@ -69,7 +79,9 @@ const getArtistBySlug = async (req, res) => {
       'category'
     );
 
-    if (!artist) return res.status(404).json({ message: 'Artist not found' });
+    if (!artist) {
+      return res.status(404).json({ message: 'Artist not found' });
+    }
 
     const events = await Event.find({
       artist: artist._id,

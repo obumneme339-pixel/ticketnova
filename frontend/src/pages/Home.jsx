@@ -1,145 +1,171 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import api from '../services/api';
-import ArtistCard from '../components/ArtistCard';
-import BrandedLoader from '../components/BrandedLoader';
-import { useLanguage } from '../context/LanguageContext';
+const Artist = require('../models/Artist');
+const Category = require('../models/Category');
+const Event = require('../models/Event');
+const Ticket = require('../models/Ticket');
 
-export default function Home() {
-  const { t } = useLanguage();
+// Always feature these priority artists at top of Home page
+const PRIORITY_FEATURED_SLUGS = [
+  'matt-rife',
+  'andre-rieu',
+  'midnight-symphony',
+  'city-arena-basketball',
+];
 
-  const [artists, setArtists] = useState([]);
-  const [featuredArtists, setFeaturedArtists] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [search, setSearch] = useState('');
-  const [activeCategory, setActiveCategory] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [featuredLoading, setFeaturedLoading] = useState(true);
+// GET /api/artists
+const getArtists = async (req, res) => {
+  try {
+    const filter = {};
 
-  useEffect(() => {
-    api
-      .get('/categories')
-      .then((res) => setCategories(res.data || []))
-      .catch(() => {});
-  }, []);
+    if (req.query.search) {
+      filter.$or = [
+        { name: { $regex: req.query.search, $options: 'i' } },
+        { bio: { $regex: req.query.search, $options: 'i' } },
+      ];
+    }
 
-  useEffect(() => {
-    setFeaturedLoading(true);
-    api
-      .get('/artists')
-      .then((res) => {
-        const list = res.data || [];
-        setFeaturedArtists(list.filter((a) => a.featured).slice(0, 4));
-      })
-      .catch(() => {})
-      .finally(() => setFeaturedLoading(false));
-  }, []);
+    let artists = await Artist.find(filter).populate('category');
 
-  useEffect(() => {
-    setLoading(true);
-    const params = new URLSearchParams();
-    if (activeCategory) params.append('category', activeCategory);
-    if (search.trim()) params.append('search', search.trim());
+    if (req.query.category) {
+      artists = artists.filter(
+        (a) =>
+          a.category &&
+          a.category.slug === req.query.category.toLowerCase()
+      );
+    }
 
-    api
-      .get(`/artists?${params.toString()}`)
-      .then((res) => setArtists(res.data || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [activeCategory, search]);
+    const now = new Date();
+    const enriched = [];
 
-  const showFeatured = !activeCategory && !search;
+    for (const artist of artists) {
+      const events = await Event.find({
+        artist: artist._id,
+        date: { $gte: now },
+        status: 'upcoming',
+      }).sort({ date: 1 });
 
-  return (
-    <div>
-      {/* Hero */}
-      <section className="hero">
-        <div className="hero-content">
-          <h1>
-            {t('heroTitle1')} <span>{t('heroTitle2')}</span> {t('heroTitle3')}
-          </h1>
-          <p>{t('heroSub')}</p>
+      const eventIds = events.map((e) => e._id);
+      const tickets = eventIds.length
+        ? await Ticket.find({ event: { $in: eventIds } })
+        : [];
 
-          <div className="hero-search">
-            <input
-              type="text"
-              placeholder={t('searchPlaceholder')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <Link to="/events" className="btn">
-              {t('browseAll')}
-            </Link>
-          </div>
-        </div>
-      </section>
+      const prices = tickets.map((t) => t.price);
+      const nextEvent = events[0] || null;
+      const featuredByEvent = events.some((e) => e.featured);
+      const featured =
+        featuredByEvent || PRIORITY_FEATURED_SLUGS.includes(artist.slug);
 
-      <div className="container">
-        {/* Category Pills */}
-        <div className="category-bar">
-          <button
-            className={`cat-btn ${activeCategory === '' ? 'active' : ''}`}
-            onClick={() => setActiveCategory('')}
-          >
-            {t('allEvents')}
-          </button>
+      enriched.push({
+        ...artist.toObject(),
+        showCount: events.length,
+        nextEventDate: nextEvent ? nextEvent.date : null,
+        nextVenue: nextEvent
+          ? `${nextEvent.venue.name}, ${nextEvent.venue.city}`
+          : '',
+        startingPrice: prices.length ? Math.min(...prices) : null,
+        featured,
+      });
+    }
 
-          {categories.map((cat) => (
-            <button
-              key={cat._id}
-              className={`cat-btn ${
-                activeCategory === cat.slug ? 'active' : ''
-              }`}
-              onClick={() => setActiveCategory(cat.slug)}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
+    res.json(enriched);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
 
-        {/* Featured Artists */}
-        {showFeatured && (
-          <section style={{ marginBottom: '40px' }}>
-            <h2 className="section-title">{t('featuredArtists')}</h2>
+// GET /api/artists/:slug
+const getArtistBySlug = async (req, res) => {
+  try {
+    const artist = await Artist.findOne({ slug: req.params.slug }).populate(
+      'category'
+    );
 
-            {featuredLoading ? (
-              <BrandedLoader text="Loading featured artists..." />
-            ) : featuredArtists.length === 0 ? (
-              <p className="muted-text">{t('noArtists')}</p>
-            ) : (
-              <div className="grid">
-                {featuredArtists.map((artist) => (
-                  <ArtistCard key={artist._id} artist={artist} />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+    if (!artist) {
+      return res.status(404).json({ message: 'Artist not found' });
+    }
 
-        {/* All / Filtered Artists */}
-        <section>
-          <h2 className="section-title">
-            {activeCategory
-              ? categories.find((c) => c.slug === activeCategory)?.name ||
-                t('events')
-              : search
-              ? `${t('events')}: "${search}"`
-              : t('upcomingArtists')}
-          </h2>
+    const events = await Event.find({
+      artist: artist._id,
+      date: { $gte: new Date() },
+      status: 'upcoming',
+    })
+      .populate('category')
+      .sort({ date: 1 });
 
-          {loading ? (
-            <BrandedLoader text={t('loadingArtists')} />
-          ) : artists.length === 0 ? (
-            <p className="muted-text">{t('noArtists')}</p>
-          ) : (
-            <div className="grid">
-              {artists.map((artist) => (
-                <ArtistCard key={artist._id} artist={artist} />
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    </div>
-  );
-}
+    const eventIds = events.map((e) => e._id);
+    const tickets = eventIds.length
+      ? await Ticket.find({ event: { $in: eventIds } })
+      : [];
+
+    const enrichedEvents = events.map((ev) => {
+      const evTickets = tickets.filter(
+        (t) => t.event.toString() === ev._id.toString()
+      );
+      const prices = evTickets.map((t) => t.price);
+      return {
+        ...ev.toObject(),
+        startingPrice: prices.length ? Math.min(...prices) : null,
+      };
+    });
+
+    res.json({ artist, events: enrichedEvents });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// POST /api/artists (admin)
+const createArtist = async (req, res) => {
+  try {
+    const { name, slug, category, bio, imageUrl } = req.body;
+    const cleanSlug =
+      slug ||
+      name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+
+    const artist = await Artist.create({
+      name,
+      slug: cleanSlug,
+      category,
+      bio: bio || '',
+      imageUrl: imageUrl || '',
+    });
+
+    res.status(201).json(artist);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+// PUT /api/artists/:id (admin)
+const updateArtist = async (req, res) => {
+  try {
+    const artist = await Artist.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+    });
+    if (!artist) return res.status(404).json({ message: 'Artist not found' });
+    res.json(artist);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+// DELETE /api/artists/:id (admin)
+const deleteArtist = async (req, res) => {
+  try {
+    await Artist.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Artist deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+module.exports = {
+  getArtists,
+  getArtistBySlug,
+  createArtist,
+  updateArtist,
+  deleteArtist,
+};
