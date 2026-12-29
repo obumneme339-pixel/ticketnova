@@ -1,134 +1,97 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
+import ArtistCard from '../components/ArtistCard';
+import BrandedLoader from '../components/BrandedLoader';
 import { useLanguage } from '../context/LanguageContext';
 
-export default function ArtistDetail() {
-  const { slug } = useParams();
+export default function Events() {
   const { t } = useLanguage();
-  const [artist, setArtist] = useState(null);
-  const [events, setEvents] = useState([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryFromUrl = searchParams.get('category') || '';
+
+  const [artists, setArtists] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api
+      .get('/categories')
+      .then((res) => setCategories(res.data || []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setLoading(true);
+    const params = new URLSearchParams();
+    if (categoryFromUrl) params.append('category', categoryFromUrl);
+    if (search.trim()) params.append('search', search.trim());
+
     api
-      .get(`/artists/${slug}`)
-      .then((res) => {
-        setArtist(res.data.artist);
-        setEvents(res.data.events || []);
-      })
-      .catch((err) =>
-        setError(err.response?.data?.message || 'Artist not found')
-      )
+      .get(`/artists?${params.toString()}`)
+      .then((res) => setArtists(res.data || []))
+      .catch(() => {})
       .finally(() => setLoading(false));
-  }, [slug]);
+  }, [categoryFromUrl, search]);
 
-  if (loading) {
-    return (
-      <div className="container">
-        <p className="muted-text">Loading...</p>
-      </div>
-    );
-  }
-
-  if (error || !artist) {
-    return (
-      <div className="container">
-        <p className="error-text">{error || 'Artist not found'}</p>
-        <Link to="/events" className="btn" style={{ marginTop: '12px' }}>
-          {t('browseArtists')}
-        </Link>
-      </div>
-    );
-  }
-
-  const firstTitle = events[0]?.title || '';
-  const tourSubtitle = firstTitle.includes(':')
-    ? firstTitle.split(':').slice(1).join(':').trim()
-    : artist.category?.name || 'Live Tour 2026/2027';
+  const handleCategoryClick = (slug) => {
+    if (slug) {
+      setSearchParams({ category: slug });
+    } else {
+      setSearchParams({});
+    }
+  };
 
   return (
-    <div className="vs-page">
-      <div className="vs-notice-bar">{t('resaleNotice')}</div>
+    <div className="container">
+      <h1 className="page-title">{t('browseArtists')}</h1>
 
-      <div className="artist-hero-banner">
-        <img
-          src={artist.imageUrl}
-          alt={artist.name}
-          className="artist-hero-img"
+      {/* Search */}
+      <div style={{ marginBottom: '18px', maxWidth: '420px' }}>
+        <input
+          type="text"
+          placeholder={t('searchArtists')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ width: '100%' }}
         />
       </div>
 
-      <div className="artist-title-block">
-        <h1>
-          {artist.name} {t('ticketsHeading')}
-        </h1>
-        <p className="artist-tour-subtitle">{tourSubtitle}</p>
+      {/* Category Filters */}
+      <div className="category-bar">
+        <button
+          className={`cat-btn ${categoryFromUrl === '' ? 'active' : ''}`}
+          onClick={() => handleCategoryClick('')}
+        >
+          {t('allEvents')}
+        </button>
+
+        {categories.map((cat) => (
+          <button
+            key={cat._id}
+            className={`cat-btn ${
+              categoryFromUrl === cat.slug ? 'active' : ''
+            }`}
+            onClick={() => handleCategoryClick(cat.slug)}
+          >
+            {cat.name}
+          </button>
+        ))}
       </div>
 
-      <div className="artist-dates-wrap" id="tour-dates-list">
-        <h2 className="artist-dates-heading">
-          {artist.name} {t('tourDates')}
-        </h2>
-
-        {events.length === 0 ? (
-          <div className="empty-box">
-            <p>No upcoming shows listed right now.</p>
-          </div>
-        ) : (
-          <div className="vs-tour-list">
-            {events.map((ev, idx) => {
-              const d = new Date(ev.date);
-              const dayName = d
-                .toLocaleDateString('en-US', { weekday: 'short' })
-                .toUpperCase();
-              const monthName = d.toLocaleDateString('en-US', {
-                month: 'short',
-              });
-              const dayNum = d.getDate();
-              const year = d.getFullYear();
-              const time = d
-                .toLocaleTimeString('en-US', {
-                  hour: 'numeric',
-                  minute: '2-digit',
-                })
-                .toLowerCase()
-                .replace(' ', '');
-
-              return (
-                <Link
-                  key={ev._id}
-                  to={`/events/${ev._id}`}
-                  className="vs-tour-row"
-                >
-                  <div className="vs-tour-date-col">
-                    <span className="vs-t-day">{dayName}</span>
-                    <span className="vs-t-month">
-                      {monthName} {dayNum}
-                    </span>
-                    <span className="vs-t-year">{year}</span>
-                    <span className="vs-t-time">{time}</span>
-                  </div>
-
-                  <div className="vs-tour-info-col">
-                    {idx < 2 && (
-                      <span className="vs-deals-pill">
-                        💰 {t('dealsAvailable')}
-                      </span>
-                    )}
-                    <h3>{artist.name}</h3>
-                    <p className="vs-t-venue">
-                      {ev.venue?.name} • {ev.venue?.city}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {/* Grid */}
+      {loading ? (
+        <BrandedLoader text={t('loadingArtists')} />
+      ) : artists.length === 0 ? (
+        <p className="muted-text">{t('noArtists')}</p>
+      ) : (
+        <div className="grid">
+          {artists.map((artist) => (
+            <ArtistCard key={artist._id} artist={artist} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

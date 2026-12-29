@@ -2802,3 +2802,372 @@ div[class*="tawk-min-container"],
     justify-content: center;
   }
 }
+
+/* ================= MODERN SELECT TICKETS BUTTON ================= */
+.vs-listing-price-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.vs-price-block {
+  text-align: right;
+}
+
+.select-tickets-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 55%, #ec4899 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.4);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  white-space: nowrap;
+}
+
+.select-tickets-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.55);
+}
+
+.select-tickets-btn:active {
+  transform: translateY(0);
+}
+
+.select-tickets-arrow {
+  display: inline-block;
+  transition: transform 0.18s ease;
+}
+
+.select-tickets-btn:hover .select-tickets-arrow {
+  transform: translateX(4px);
+}
+
+/* ================= BRANDED LOADER ================= */
+.tn-loader-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  background: rgba(5, 11, 26, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.tn-branded-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  position: relative;
+  padding: 28px 20px;
+  max-width: 340px;
+  width: 100%;
+}
+
+.tn-branded-loader.inline {
+  margin: 20px auto;
+  padding: 36px 20px;
+}
+
+.tn-loader-glow {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(124, 58, 237, 0.35) 0%,
+    rgba(59, 130, 246, 0.15) 45%,
+    transparent 70%
+  );
+  filter: blur(12px);
+  animation: tnLoaderGlow 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tnLoaderGlow {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.tn-loader-rings {
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  pointer-events: none;
+}
+
+.tn-loader-rings span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(124, 58, 237, 0.35);
+  animation: tnLoaderRing 2.2s ease-out infinite;
+}
+
+.tn-loader-rings span:nth-child(2) {
+  inset: 18px;
+  border-color: rgba(59, 130, 246, 0.3);
+  animation-delay: 0.45s;
+}
+
+.tn-loader-rings span:nth-child(3) {
+  inset: 36px;
+  border-color: rgba(236, 72, 153, 0.28);
+  animation-delay: 0.9s;
+}
+
+@keyframes tnLoaderRing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+
+.tn-loader-icon {
+  position: relative;
+  z-index: 2;
+  width: 62px;
+  height: 62px;
+  filter: drop-shadow(0 6px 18px rgba(124, 58, 237, 0.55));
+  animation: tnLoaderIconPop 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+@keyframes tnLoaderIconPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+.tn-loader-logo {
+  position: relative;
+  z-index: 2;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #ffffff;
+  text-shadow: 0 4px 18px rgba(59, 130, 246, 0.45);
+}
+
+.tn-loader-logo span {
+  background: linear-gradient(90deg, #60a5fa, #c084fc, #f472b6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.tn-loader-bar {
+  position: relative;
+  z-index: 2;
+  width: 170px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.tn-loader-bar-fill {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c3aed, #3b82f6, #ec4899);
+  animation: tnLoaderBar 1.3s ease-in-out infinite;
+}
+
+@keyframes tnLoaderBar {
+  0% {
+    left: -45%;
+    width: 45%;
+  }
+  50% {
+    left: 25%;
+    width: 55%;
+  }
+  100% {
+    left: 100%;
+    width: 45%;
+  }
+}
+
+.tn-loader-text {
+  position: relative;
+  z-index: 2;
+  font-size: 14px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-top: 2px;
+}
+
+.tn-loader-subtext {
+  position: relative;
+  z-index: 2;
+  font-size: 12.5px;
+  color: #94a3b8;
+  max-width: 280px;
+}
+
+.tn-loader-dots {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.tn-loader-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #60a5fa;
+  animation: tnLoaderDot 1.2s ease-in-out infinite;
+}
+
+.tn-loader-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+  background: #c084fc;
+}
+
+.tn-loader-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+  background: #f472b6;
+}
+
+@keyframes tnLoaderDot {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ================= CHECKOUT ERROR BOX ================= */
+.checkout-error-box {
+  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #fecaca;
+  font-size: 13.5px;
+}
+
+.checkout-error-box strong {
+  color: #f87171;
+  font-size: 14px;
+}
+
+/* ================= ADMIN CUSTOMER MANAGEMENT ================= */
+.admin-search-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  max-width: 620px;
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.btn-danger:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+}
+
+.customer-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 10px 0 16px;
+}
+
+.customer-detail-grid strong {
+  font-size: 14px;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+/* ================= RESPONSIVE ADJUSTMENTS ================= */
+@media (max-width: 640px) {
+  .vs-listing-right {
+    width: 100%;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .vs-listing-price-action {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .vs-price-block {
+    text-align: left;
+  }
+
+  .vs-price-line {
+    justify-content: flex-start;
+  }
+
+  .select-tickets-btn {
+    padding: 10px 14px;
+    font-size: 12.5px;
+  }
+
+  .customer-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

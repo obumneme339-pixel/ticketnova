@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import AuthModal from '../components/AuthModal';
 import { CalendarIcon, PinIcon } from '../components/Icons';
+import BrandedLoader from '../components/BrandedLoader';
 import { TELEGRAM_LINK, openLiveChat } from '../config/support';
 
 export default function Checkout() {
@@ -55,8 +56,8 @@ export default function Checkout() {
 
   if (loading) {
     return (
-      <div className="container">
-        <p className="muted-text">{t('loading')}</p>
+      <div className="container" style={{ padding: '60px 20px' }}>
+        <BrandedLoader text="Loading checkout details..." />
       </div>
     );
   }
@@ -151,6 +152,7 @@ export default function Checkout() {
 
   const handleConfirmBooking = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
 
     if (!email.trim()) {
@@ -168,7 +170,10 @@ export default function Checkout() {
       setBooking(res.data.booking);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not create booking');
+      setError(
+        err.response?.data?.message ||
+          'We could not complete your booking right now. Please try again or contact support.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -194,6 +199,15 @@ export default function Checkout() {
 
   return (
     <div className="vs-page">
+      {/* Processing overlay when confirming booking */}
+      {submitting && (
+        <BrandedLoader
+          overlay
+          text="Processing your booking..."
+          subtext="Please wait while we reserve your tickets. Do not close this page."
+        />
+      )}
+
       <div className="vs-container">
         {!booking ? (
           <>
@@ -205,7 +219,6 @@ export default function Checkout() {
               </strong>
             </div>
 
-            {/* Arena Map */}
             <div className="vs-checkout-top">
               <button
                 className="vs-square-back"
@@ -324,7 +337,6 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* Section Summary */}
             <div className="vs-section-summary">
               <div>
                 <span
@@ -358,7 +370,6 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Value Score */}
             <div className="vs-value-section">
               <div className="vs-value-header">
                 <span
@@ -378,7 +389,6 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Event + Venue */}
             <div className="vs-info-row">
               <span className="vs-info-icon">
                 <CalendarIcon size={20} />
@@ -405,7 +415,6 @@ export default function Checkout() {
 
             <hr className="vs-divider" />
 
-            {/* Delivery + Action */}
             <div className="vs-delivery-section">
               <h4>{t('delivery')}</h4>
 
@@ -422,9 +431,15 @@ export default function Checkout() {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    disabled={submitting}
                   />
 
-                  {error && <p className="error-text">{error}</p>}
+                  {error && (
+                    <div className="checkout-error-box">
+                      <strong>Booking could not be completed</strong>
+                      <span>{error}</span>
+                    </div>
+                  )}
 
                   <div className="vs-confirm-summary">
                     <span>
@@ -443,6 +458,7 @@ export default function Checkout() {
                         onChange={(e) =>
                           setQuantity(Number(e.target.value))
                         }
+                        disabled={submitting}
                       >
                         {Array.from({ length: maxQty }, (_, i) => i + 1).map(
                           (n) => (
@@ -462,7 +478,7 @@ export default function Checkout() {
                     disabled={submitting}
                   >
                     {submitting
-                      ? t('confirming')
+                      ? 'Processing Booking...'
                       : `${t('confirmBooking')} • $${total.toLocaleString()}`}
                   </button>
                 </form>
@@ -501,7 +517,6 @@ export default function Checkout() {
             </div>
           </>
         ) : (
-          /* ================= RECEIPT ================= */
           <div className="receipt-card">
             <div className="receipt-header">
               <div>
@@ -595,10 +610,7 @@ export default function Checkout() {
                 </div>
                 <div className="payment-step">
                   <span className="step-num">2</span>
-                  <span>
-                    Tap "Chat with Live Support" or "Contact us on Telegram"
-                    below and send us your Booking ID
-                  </span>
+                  <span>Contact TicketNova Support to complete payment</span>
                 </div>
                 <div className="payment-step">
                   <span className="step-num">3</span>
@@ -617,7 +629,6 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* ⭐ NEW: Need help with your booking? */}
             <div className="need-help-section">
               <h3>Need help with your booking?</h3>
               <p>

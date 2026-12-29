@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import ArtistCard from '../components/ArtistCard';
+import BrandedLoader from '../components/BrandedLoader';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function Events() {
@@ -15,7 +16,10 @@ export default function Events() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/categories').then((res) => setCategories(res.data)).catch(() => {});
+    api
+      .get('/categories')
+      .then((res) => setCategories(res.data || []))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -24,16 +28,26 @@ export default function Events() {
     if (categoryFromUrl) params.append('category', categoryFromUrl);
     if (search.trim()) params.append('search', search.trim());
 
-    api.get(`/artists?${params.toString()}`)
-      .then((res) => setArtists(res.data))
+    api
+      .get(`/artists?${params.toString()}`)
+      .then((res) => setArtists(res.data || []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [categoryFromUrl, search]);
+
+  const handleCategoryClick = (slug) => {
+    if (slug) {
+      setSearchParams({ category: slug });
+    } else {
+      setSearchParams({});
+    }
+  };
 
   return (
     <div className="container">
       <h1 className="page-title">{t('browseArtists')}</h1>
 
+      {/* Search */}
       <div style={{ marginBottom: '18px', maxWidth: '420px' }}>
         <input
           type="text"
@@ -44,10 +58,11 @@ export default function Events() {
         />
       </div>
 
+      {/* Category Filters */}
       <div className="category-bar">
         <button
           className={`cat-btn ${categoryFromUrl === '' ? 'active' : ''}`}
-          onClick={() => setSearchParams({})}
+          onClick={() => handleCategoryClick('')}
         >
           {t('allEvents')}
         </button>
@@ -55,16 +70,19 @@ export default function Events() {
         {categories.map((cat) => (
           <button
             key={cat._id}
-            className={`cat-btn ${categoryFromUrl === cat.slug ? 'active' : ''}`}
-            onClick={() => setSearchParams({ category: cat.slug })}
+            className={`cat-btn ${
+              categoryFromUrl === cat.slug ? 'active' : ''
+            }`}
+            onClick={() => handleCategoryClick(cat.slug)}
           >
             {cat.name}
           </button>
         ))}
       </div>
 
+      {/* Grid */}
       {loading ? (
-        <p className="muted-text">{t('loadingArtists')}</p>
+        <BrandedLoader text={t('loadingArtists')} />
       ) : artists.length === 0 ? (
         <p className="muted-text">{t('noArtists')}</p>
       ) : (

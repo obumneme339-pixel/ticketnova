@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import BrandedLoader from '../components/BrandedLoader';
 
 const QTY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -34,7 +35,7 @@ const ZONE_META = {
     rowName: 'Row A',
     score: '9.5 Excellent',
     badgeClass: 'score-purple',
-    defaultPrice: 3200,
+    defaultPrice: 2300,
   },
   meet_greet: {
     label: 'Meet & Greet',
@@ -44,11 +45,10 @@ const ZONE_META = {
     rowName: 'Official Package',
     score: '9.9 Official VIP',
     badgeClass: 'score-gold',
-    defaultPrice: 6200,
+    defaultPrice: 4600,
   },
 };
 
-// Professional Mini-Arena SVG Thumbnail
 function MiniArenaThumb({ tier }) {
   const highlightColor =
     tier === 'vip'
@@ -60,18 +60,18 @@ function MiniArenaThumb({ tier }) {
       : '#3b82f6';
 
   const activeIndex =
-    tier === 'vip' ? 1 : tier === 'meet_greet' ? 3 : tier === 'premium' ? 2 : 0;
+    tier === 'vip' ? 4 : tier === 'meet_greet' ? 7 : tier === 'premium' ? 3 : 0;
 
   const blocks = [
-    { x: 8, y: 8, w: 22, h: 8, fill: '#bfdbfe' }, // upper left
-    { x: 34, y: 4, w: 26, h: 10, fill: '#0b1430' }, // stage
-    { x: 64, y: 8, w: 22, h: 8, fill: '#bfdbfe' }, // upper right
-    { x: 12, y: 22, w: 18, h: 10, fill: '#fbcfe8' }, // premium left
-    { x: 34, y: 20, w: 26, h: 14, fill: '#fde68a' }, // floor
-    { x: 64, y: 22, w: 18, h: 10, fill: '#fbcfe8' }, // premium right
-    { x: 8, y: 38, w: 22, h: 8, fill: '#bfdbfe' }, // lower left
-    { x: 34, y: 40, w: 26, h: 8, fill: '#e9d5ff' }, // meet/back
-    { x: 64, y: 38, w: 22, h: 8, fill: '#bfdbfe' }, // lower right
+    { x: 8, y: 8, w: 22, h: 8, fill: '#bfdbfe' },
+    { x: 34, y: 4, w: 26, h: 10, fill: '#0b1430' },
+    { x: 64, y: 8, w: 22, h: 8, fill: '#bfdbfe' },
+    { x: 12, y: 22, w: 18, h: 10, fill: '#fbcfe8' },
+    { x: 34, y: 20, w: 26, h: 14, fill: '#fde68a' },
+    { x: 64, y: 22, w: 18, h: 10, fill: '#fbcfe8' },
+    { x: 8, y: 38, w: 22, h: 8, fill: '#bfdbfe' },
+    { x: 34, y: 40, w: 26, h: 8, fill: '#e9d5ff' },
+    { x: 64, y: 38, w: 22, h: 8, fill: '#bfdbfe' },
   ];
 
   return (
@@ -125,8 +125,8 @@ export default function EventDetail() {
 
   if (loading) {
     return (
-      <div className="container">
-        <p className="muted-text">{t('loading')}</p>
+      <div className="container" style={{ padding: '60px 20px' }}>
+        <BrandedLoader text="Loading event listings..." />
       </div>
     );
   }
@@ -156,15 +156,10 @@ export default function EventDetail() {
   const getTicketForTier = (tierKey) =>
     tickets.find((t) => t.tier === tierKey);
 
-  const standardTicket = getTicketForTier('standard');
-  const premiumTicket = getTicketForTier('premium');
-  const vipTicket = getTicketForTier('vip');
-  const meetTicket = getTicketForTier('meet_greet');
-
-  const standardPrice = standardTicket?.price || 500;
-  const premiumPrice = premiumTicket?.price || 1000;
-  const vipPrice = vipTicket?.price || 3200;
-  const meetPrice = meetTicket?.price || 6200;
+  const standardPrice = getTicketForTier('standard')?.price || 500;
+  const premiumPrice = getTicketForTier('premium')?.price || 1000;
+  const vipPrice = getTicketForTier('vip')?.price || 2300;
+  const meetPrice = getTicketForTier('meet_greet')?.price || 4600;
 
   const lowestPrice = tickets.length
     ? Math.min(...tickets.map((t) => t.price))
@@ -186,7 +181,6 @@ export default function EventDetail() {
       ? tickets
       : tickets.filter((t) => t.tier === selectedTier);
 
-  // Logical price order: Standard (500) -> Premium (1000) -> VIP (3200) -> Meet & Greet (6200)
   const listings = [...filteredTickets]
     .sort((a, b) => a.price - b.price)
     .map((tItem) => {
@@ -209,12 +203,15 @@ export default function EventDetail() {
   const isVipActive = isAll || selectedTier === 'vip';
   const isMeetActive = isAll || selectedTier === 'meet_greet';
 
+  const goToCheckout = (ticketId) => {
+    navigate(`/checkout/${ticketId}?qty=${globalQty}`);
+  };
+
   return (
     <div className="vs-page">
       <div className="vs-notice-bar">{t('resaleNotice')}</div>
 
       <div className="vs-container">
-        {/* Header */}
         <div className="vs-event-header">
           <button
             className="vs-back-circle"
@@ -232,7 +229,6 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {/* Date bar */}
         <div className="vs-date-bar">
           <div className="vs-date-bar-left">
             <strong>{formattedDate}</strong>
@@ -240,7 +236,6 @@ export default function EventDetail() {
           <span className="vs-shows-count">1 / 1 {t('shows')}</span>
         </div>
 
-        {/* Controls */}
         <div className="vs-filter-row">
           <div className="vs-select-wrap active-cyan">
             <select
@@ -289,7 +284,6 @@ export default function EventDetail() {
           )}
         </div>
 
-        {/* Separate Clickable Zone Pills */}
         <div className="zone-pills-row">
           <button
             className={`zone-pill ${selectedTier === 'all' ? 'active' : ''}`}
@@ -337,12 +331,10 @@ export default function EventDetail() {
           )}
         </div>
 
-        {/* Fans banner */}
         <div className="vs-fans-banner">
           👁 {326 + listings.length * 41} {t('fansShopping')}
         </div>
 
-        {/* Selected Zone Summary Bar */}
         <div className="zone-status-bar">
           <span className="zone-status-label">SELECTED ZONE</span>
           <strong className="zone-status-value">
@@ -354,10 +346,8 @@ export default function EventDetail() {
           </strong>
         </div>
 
-        {/* Professional Arena Floorplan Map */}
         <div className="vs-map-box">
           <div className="pro-arena">
-            {/* Upper Bowl Top Row */}
             <div className="pro-upper-bowl">
               {['201', '202', '203', '204', '205', '206'].map((num) => (
                 <div
@@ -371,7 +361,6 @@ export default function EventDetail() {
               ))}
             </div>
 
-            {/* Middle: Lower Level + Stage/Floor + Lower Level */}
             <div className="pro-middle">
               <div className="pro-lower-left">
                 {['101', '102', '103', '104', '105'].map((num) => (
@@ -450,7 +439,6 @@ export default function EventDetail() {
               </div>
             </div>
 
-            {/* Upper Bowl Bottom Row */}
             <div className="pro-upper-bowl">
               {['210', '211', '212', '213', '214', '215'].map((num) => (
                 <div
@@ -458,11 +446,8 @@ export default function EventDetail() {
                   className={`pro-sec pro-blue ${
                     isStandardActive ? 'pro-standard-ring' : ''
                   } ${
-                    num === '213' && selectedTier === 'standard'
-                      ? 'pro-blue-selected'
-                      : ''
-                  } ${
-                    num === '213' && selectedTier === 'all'
+                    num === '213' &&
+                    (selectedTier === 'standard' || selectedTier === 'all')
                       ? 'pro-blue-selected'
                       : ''
                   }`}
@@ -478,7 +463,6 @@ export default function EventDetail() {
               ))}
             </div>
 
-            {/* Legend */}
             <div className="arena-legend">
               <span>
                 <i className="dot dot-blue" /> Upper Level $
@@ -502,7 +486,6 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {/* Listings Header */}
         <div className="vs-listings-top">
           <h2>
             {listings.length}{' '}
@@ -514,7 +497,6 @@ export default function EventDetail() {
           <span className="vs-sort-label">{t('lowestPrice')} ↕</span>
         </div>
 
-        {/* Professional Listing Cards */}
         <div className="vs-listings">
           {listings.length === 0 ? (
             <div className="empty-box">
@@ -528,9 +510,7 @@ export default function EventDetail() {
                 <div
                   key={item._id}
                   className="vs-listing-row"
-                  onClick={() =>
-                    navigate(`/checkout/${item._id}?qty=${globalQty}`)
-                  }
+                  onClick={() => goToCheckout(item._id)}
                 >
                   <div className="vs-thumb-box-pro">
                     <MiniArenaThumb tier={item.tier} />
@@ -566,14 +546,30 @@ export default function EventDetail() {
                         {item.score}
                       </span>
                     </div>
-                    <span className="vs-fees-text">{t('feesIncl')}</span>
-                    <div className="vs-price-line">
-                      <strong className="vs-price-big">
-                        ${item.price.toLocaleString()}
-                      </strong>
-                      <span className="vs-ea-text">{t('ea')}</span>
+
+                    <div className="vs-listing-price-action">
+                      <div className="vs-price-block">
+                        <span className="vs-fees-text">{t('feesIncl')}</span>
+                        <div className="vs-price-line">
+                          <strong className="vs-price-big">
+                            ${item.price.toLocaleString()}
+                          </strong>
+                          <span className="vs-ea-text">{t('ea')}</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="select-tickets-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          goToCheckout(item._id);
+                        }}
+                      >
+                        <span>Select Tickets</span>
+                        <span className="select-tickets-arrow">→</span>
+                      </button>
                     </div>
-                    <span className="vs-select-cta">Select Tickets →</span>
                   </div>
                 </div>
               );

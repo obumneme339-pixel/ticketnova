@@ -13,12 +13,13 @@ const {
   cleanupPastEvents,
   replenishAllArtists,
 } = require('../services/tourReplenishService');
+const { notifyBookingStatus } = require('../services/telegramService');
 
 const { protect, adminOnly } = require('../middleware/auth');
 
 router.use(protect, adminOnly);
 
-// GET /api/admin/stats
+// ================= STATS =================
 router.get('/stats', async (req, res) => {
   try {
     const [users, events, artists, bookings, sellers] = await Promise.all([
@@ -34,7 +35,7 @@ router.get('/stats', async (req, res) => {
   }
 });
 
-// GET /api/admin/users
+// ================= USERS / ROLES =================
 router.get('/users', async (req, res) => {
   try {
     const users = await User.find().select('-password').sort({ createdAt: -1 });
@@ -44,7 +45,6 @@ router.get('/users', async (req, res) => {
   }
 });
 
-// PUT /api/admin/users/:id/role
 router.put('/users/:id/role', async (req, res) => {
   try {
     const { role } = req.body;
@@ -64,7 +64,135 @@ router.put('/users/:id/role', async (req, res) => {
   }
 });
 
-// GET /api/admin/sellers
+// ================= CUSTOMER MANAGEMENT =================
+
+// GET /api/admin/customers?search=...
+router.get('/customers', async (req, res) => {
+  try {
+    const { search } = req.query;
+    const filter = { role: 'customer' };
+
+    if (search && search.trim()) {
+      const rx = new RegExp(search.trim(), 'i');
+      filter.$or = [{ name: rx }, { email: rx }];
+    }
+
+    const customers = await User.find(filter)
+      .select('-password')
+      .sort({ createdAt: -1 });
+
+    res.json(customers);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/admin/customers/:id
+router.get('/customers/:id', async (req, res) => {
+  try {
+    const customer = await User.findOne({
+      _id: req.params.id,
+      role: 'customer',
+    }).select('-password');
+
+    if (!customer) {
+      return res.status(404).json({ message: 'Customer not found' });
+    }
+
+    const [bookingsCount, orders] = await Promise.all([
+      Booking.countDocuments({ user: customer._id }),
+      Booking.find({ user: customer._id }).select('totalAmount status'),
+    ]);
+
+    const totalSpent = orders
+      .filter((b) => b.status === 'confirmed')
+      .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
+
+    res.json({
+      customer,
+      stats: {
+        bookingsCount,
+        totalSpent,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// PUT /api/admin/customers/:id
+router.put('/customers/:id', async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    const customer = await User.findOne({
+      _id: req.params.id,
+      role: 'customer',
+    });
+
+    if (!customer) {
+      return res.status(404).json({ message: 'Customer not found' });
+    }
+
+    if (name && name.trim()) {
+      customer.name = name.trim();
+    }
+
+    if (email && email.trim()) {
+      const cleanEmail = email.trim().toLowerCase();
+      if (cleanEmail !== customer.email) {
+        const existing = await User.findOne({ email: cleanEmail });
+        if (existing && existing._id.toString() !== customer._id.toString()) {
+          return res
+            .status(400)
+            .json({ message: 'Email is already used by another account' });
+        }
+        customer.email = cleanEmail;
+      }
+    }
+
+    if (password && password.trim().length > 0) {
+      if (password.length < 6) {
+        return res
+          .status(400)
+          .json({ message: 'Password must be at least 6 characters' });
+      }
+      customer.password = password; // hashed by pre-save hook
+    }
+
+    await customer.save();
+
+    const safe = await User.findById(customer._id).select('-password');
+    res.json({ message: 'Customer updated successfully', customer: safe });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// DELETE /api/admin/customers/:id
+router.delete('/customers/:id', async (req, res) => {
+  try {
+    const customer = await User.findOne({
+      _id: req.params.id,
+      role: 'customer',
+    });
+
+    if (!customer) {
+      return res.status(404).json({ message: 'Customer not found' });
+    }
+
+    // Clean up related bookings and orders
+    await Booking.deleteMany({ user: customer._id });
+    await Order.deleteMany({ user: customer._id });
+    await User.findByIdAndDelete(customer._id);
+
+    res.json({ message: 'Customer account deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ================= SELLERS =================
 router.get('/sellers', async (req, res) => {
   try {
     const sellers = await Seller.find().populate('user', 'name email');
@@ -74,7 +202,6 @@ router.get('/sellers', async (req, res) => {
   }
 });
 
-// PUT /api/admin/sellers/:id/approve
 router.put('/sellers/:id/approve', async (req, res) => {
   try {
     const seller = await Seller.findByIdAndUpdate(
@@ -89,7 +216,7 @@ router.put('/sellers/:id/approve', async (req, res) => {
   }
 });
 
-// GET /api/admin/bookings
+// ================= BOOKINGS =================
 router.get('/bookings', async (req, res) => {
   try {
     const bookings = await Booking.find()
@@ -102,7 +229,6 @@ router.get('/bookings', async (req, res) => {
   }
 });
 
-// PUT /api/admin/bookings/:id/confirm
 router.put('/bookings/:id/confirm', async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -128,7 +254,7 @@ router.put('/bookings/:id/confirm', async (req, res) => {
       const available = ticket.quantity - ticket.sold;
       if (available < item.quantity) {
         return res.status(400).json({
-          message: `Not enough tickets available for ${ticket.sold ? ticket.tier : ticket.tier}`,
+          message: `Not enough tickets available for ${ticket.tier}`,
         });
       }
     }
@@ -150,6 +276,22 @@ router.put('/bookings/:id/confirm', async (req, res) => {
       { status: 'paid' }
     );
 
+    try {
+      const populated = await Booking.findById(booking._id)
+        .populate('event')
+        .populate('user', 'name email');
+      if (populated) {
+        await notifyBookingStatus({
+          booking: populated,
+          event: populated.event,
+          user: populated.user,
+          status: 'confirmed',
+        });
+      }
+    } catch (tgErr) {
+      console.log('[Telegram confirm notify error]', tgErr.message);
+    }
+
     res.json({
       message: 'Booking confirmed and payment verified',
       booking,
@@ -159,9 +301,7 @@ router.put('/bookings/:id/confirm', async (req, res) => {
   }
 });
 
-// ================= TOUR DATE POOL MANAGEMENT =================
-
-// GET /api/admin/pool
+// ================= TOUR DATE POOL =================
 router.get('/pool', async (req, res) => {
   try {
     const pool = await TourDatePool.find()
@@ -173,7 +313,6 @@ router.get('/pool', async (req, res) => {
   }
 });
 
-// POST /api/admin/pool
 router.post('/pool', async (req, res) => {
   try {
     const { artist, date, title, venueName, city, address, imageUrl } = req.body;
@@ -206,7 +345,6 @@ router.post('/pool', async (req, res) => {
   }
 });
 
-// DELETE /api/admin/pool/:id
 router.delete('/pool/:id', async (req, res) => {
   try {
     await TourDatePool.findByIdAndDelete(req.params.id);
@@ -216,7 +354,6 @@ router.delete('/pool/:id', async (req, res) => {
   }
 });
 
-// POST /api/admin/replenish
 router.post('/replenish', async (req, res) => {
   try {
     const removed = await cleanupPastEvents();

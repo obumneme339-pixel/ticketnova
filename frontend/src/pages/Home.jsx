@@ -2,26 +2,37 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import ArtistCard from '../components/ArtistCard';
+import BrandedLoader from '../components/BrandedLoader';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function Home() {
   const { t } = useLanguage();
+
   const [artists, setArtists] = useState([]);
   const [featuredArtists, setFeaturedArtists] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('');
   const [loading, setLoading] = useState(true);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/categories').then((res) => setCategories(res.data)).catch(() => {});
+    api
+      .get('/categories')
+      .then((res) => setCategories(res.data || []))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
-    api.get('/artists').then((res) => {
-      const list = res.data || [];
-      setFeaturedArtists(list.filter((a) => a.featured).slice(0, 4));
-    }).catch(() => {});
+    setFeaturedLoading(true);
+    api
+      .get('/artists')
+      .then((res) => {
+        const list = res.data || [];
+        setFeaturedArtists(list.filter((a) => a.featured).slice(0, 4));
+      })
+      .catch(() => {})
+      .finally(() => setFeaturedLoading(false));
   }, []);
 
   useEffect(() => {
@@ -30,14 +41,18 @@ export default function Home() {
     if (activeCategory) params.append('category', activeCategory);
     if (search.trim()) params.append('search', search.trim());
 
-    api.get(`/artists?${params.toString()}`)
-      .then((res) => setArtists(res.data))
+    api
+      .get(`/artists?${params.toString()}`)
+      .then((res) => setArtists(res.data || []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [activeCategory, search]);
 
+  const showFeatured = !activeCategory && !search;
+
   return (
     <div>
+      {/* Hero */}
       <section className="hero">
         <div className="hero-content">
           <h1>
@@ -60,6 +75,7 @@ export default function Home() {
       </section>
 
       <div className="container">
+        {/* Category Pills */}
         <div className="category-bar">
           <button
             className={`cat-btn ${activeCategory === '' ? 'active' : ''}`}
@@ -71,7 +87,9 @@ export default function Home() {
           {categories.map((cat) => (
             <button
               key={cat._id}
-              className={`cat-btn ${activeCategory === cat.slug ? 'active' : ''}`}
+              className={`cat-btn ${
+                activeCategory === cat.slug ? 'active' : ''
+              }`}
               onClick={() => setActiveCategory(cat.slug)}
             >
               {cat.name}
@@ -79,28 +97,38 @@ export default function Home() {
           ))}
         </div>
 
-        {!activeCategory && !search && featuredArtists.length > 0 && (
+        {/* Featured Artists */}
+        {showFeatured && (
           <section style={{ marginBottom: '40px' }}>
             <h2 className="section-title">{t('featuredArtists')}</h2>
-            <div className="grid">
-              {featuredArtists.map((artist) => (
-                <ArtistCard key={artist._id} artist={artist} />
-              ))}
-            </div>
+
+            {featuredLoading ? (
+              <BrandedLoader text="Loading featured artists..." />
+            ) : featuredArtists.length === 0 ? (
+              <p className="muted-text">{t('noArtists')}</p>
+            ) : (
+              <div className="grid">
+                {featuredArtists.map((artist) => (
+                  <ArtistCard key={artist._id} artist={artist} />
+                ))}
+              </div>
+            )}
           </section>
         )}
 
+        {/* All / Filtered Artists */}
         <section>
           <h2 className="section-title">
             {activeCategory
-              ? categories.find((c) => c.slug === activeCategory)?.name || t('events')
+              ? categories.find((c) => c.slug === activeCategory)?.name ||
+                t('events')
               : search
               ? `${t('events')}: "${search}"`
               : t('upcomingArtists')}
           </h2>
 
           {loading ? (
-            <p className="muted-text">{t('loadingArtists')}</p>
+            <BrandedLoader text={t('loadingArtists')} />
           ) : artists.length === 0 ? (
             <p className="muted-text">{t('noArtists')}</p>
           ) : (

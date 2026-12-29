@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import BrandedLoader from '../components/BrandedLoader';
 
 function toLocalInput(dateStr) {
   const d = new Date(dateStr);
@@ -23,8 +24,22 @@ export default function AdminDashboard() {
   const [sellers, setSellers] = useState([]);
   const [pool, setPool] = useState([]);
 
+  // Customer management state
+  const [customers, setCustomers] = useState([]);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerLoading, setCustomerLoading] = useState(false);
+  const [selectedCustomerDetails, setSelectedCustomerDetails] = useState(null);
+  const [editingCustomer, setEditingCustomer] = useState(null);
+  const [customerEditForm, setCustomerEditForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+  });
+  const [deleteCustomerTarget, setDeleteCustomerTarget] = useState(null);
+
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
 
   const [artistForm, setArtistForm] = useState({
     name: '',
@@ -43,7 +58,7 @@ export default function AdminDashboard() {
     address: '',
     imageUrl: '',
     featured: false,
-    prices: { standard: 500, premium: 1000, vip: 3200, meet_greet: 6200 },
+    prices: { standard: 500, premium: 1000, vip: 2300, meet_greet: 4600 },
     qty: { standard: 100, premium: 50, vip: 20, meet_greet: 10 },
   });
 
@@ -61,8 +76,23 @@ export default function AdminDashboard() {
   const [editForm, setEditForm] = useState(null);
   const [editTickets, setEditTickets] = useState([]);
 
+  const loadCustomers = async (searchTerm = '') => {
+    setCustomerLoading(true);
+    try {
+      const res = await api.get('/admin/customers', {
+        params: searchTerm ? { search: searchTerm } : {},
+      });
+      setCustomers(res.data || []);
+    } catch (error) {
+      setErr(error.response?.data?.message || 'Could not load customers');
+    } finally {
+      setCustomerLoading(false);
+    }
+  };
+
   const loadAll = async () => {
     try {
+      setInitialLoading(true);
       const [s, a, c, e, b, u, se, p] = await Promise.all([
         api.get('/admin/stats'),
         api.get('/artists'),
@@ -83,12 +113,22 @@ export default function AdminDashboard() {
       setPool(p.data);
     } catch (error) {
       setErr(error.response?.data?.message || 'Failed to load admin data');
+    } finally {
+      setInitialLoading(false);
     }
   };
 
   useEffect(() => {
-    if (user?.role === 'admin') loadAll();
+    if (user?.role === 'admin') {
+      loadAll();
+    }
   }, [user]);
+
+  useEffect(() => {
+    if (user?.role === 'admin' && tab === 'customers') {
+      loadCustomers(customerSearch);
+    }
+  }, [user, tab]);
 
   if (!user || user.role !== 'admin') {
     return (
@@ -97,6 +137,14 @@ export default function AdminDashboard() {
         <p style={{ color: '#f87171' }}>
           Admin access only. Please sign in as admin.
         </p>
+      </div>
+    );
+  }
+
+  if (initialLoading) {
+    return (
+      <div className="container" style={{ padding: '60px 20px' }}>
+        <BrandedLoader text="Loading admin dashboard..." />
       </div>
     );
   }
@@ -294,7 +342,6 @@ export default function AdminDashboard() {
     }
   };
 
-  // ============ POOL HANDLERS ============
   const handleAddPoolDate = async (e) => {
     e.preventDefault();
     setErr('');
@@ -338,25 +385,95 @@ export default function AdminDashboard() {
     }
   };
 
+  // ================= CUSTOMER MANAGEMENT HANDLERS =================
+  const handleViewCustomer = async (id) => {
+    setErr('');
+    try {
+      const res = await api.get(`/admin/customers/${id}`);
+      setSelectedCustomerDetails(res.data);
+    } catch (error) {
+      setErr(error.response?.data?.message || 'Could not load customer');
+    }
+  };
+
+  const handleOpenEditCustomer = (customer) => {
+    setEditingCustomer(customer);
+    setCustomerEditForm({
+      name: customer.name || '',
+      email: customer.email || '',
+      password: '',
+    });
+  };
+
+  const handleSaveCustomerEdit = async (e) => {
+    e.preventDefault();
+    if (!editingCustomer) return;
+    setErr('');
+    setMsg('');
+    try {
+      const payload = {
+        name: customerEditForm.name,
+        email: customerEditForm.email,
+      };
+      if (customerEditForm.password.trim()) {
+        payload.password = customerEditForm.password;
+      }
+      await api.put(`/admin/customers/${editingCustomer._id}`, payload);
+      setMsg('Customer updated successfully');
+      setEditingCustomer(null);
+      await loadCustomers(customerSearch);
+      await loadAll();
+    } catch (error) {
+      setErr(error.response?.data?.message || 'Could not update customer');
+    }
+  };
+
+  const handleConfirmDeleteCustomer = async () => {
+    if (!deleteCustomerTarget) return;
+    setErr('');
+    setMsg('');
+    try {
+      await api.delete(`/admin/customers/${deleteCustomerTarget._id}`);
+      setMsg('Customer account deleted');
+      setDeleteCustomerTarget(null);
+      await loadCustomers(customerSearch);
+      await loadAll();
+    } catch (error) {
+      setErr(error.response?.data?.message || 'Could not delete customer');
+    }
+  };
+
+  const handleCustomerSearchSubmit = (e) => {
+    e.preventDefault();
+    loadCustomers(customerSearch);
+  };
+
   return (
     <div className="container">
       <h1 className="page-title">TicketNova Admin Dashboard</h1>
 
-      {err && <p style={{ color: '#f87171', marginBottom: '10px' }}>{err}</p>}
+      {err && <p className="error-text" style={{ marginBottom: '10px' }}>{err}</p>}
       {msg && <p style={{ color: '#4ade80', marginBottom: '10px' }}>{msg}</p>}
 
       <div className="category-bar">
-        {['stats', 'artists', 'events', 'pool', 'bookings', 'users', 'sellers'].map(
-          (t) => (
-            <button
-              key={t}
-              className={`cat-btn ${tab === t ? 'active' : ''}`}
-              onClick={() => setTab(t)}
-            >
-              {t.toUpperCase()}
-            </button>
-          )
-        )}
+        {[
+          'stats',
+          'artists',
+          'events',
+          'pool',
+          'bookings',
+          'customers',
+          'users',
+          'sellers',
+        ].map((t) => (
+          <button
+            key={t}
+            className={`cat-btn ${tab === t ? 'active' : ''}`}
+            onClick={() => setTab(t)}
+          >
+            {t.toUpperCase()}
+          </button>
+        ))}
       </div>
 
       {tab === 'stats' && stats && (
@@ -791,7 +908,6 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* ================= POOL TAB ================= */}
       {tab === 'pool' && (
         <div>
           <div style={{ marginBottom: '20px' }}>
@@ -962,6 +1078,262 @@ export default function AdminDashboard() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {tab === 'customers' && (
+        <div>
+          <form
+            onSubmit={handleCustomerSearchSubmit}
+            className="admin-search-row"
+          >
+            <input
+              type="text"
+              placeholder="Search customers by name or email..."
+              value={customerSearch}
+              onChange={(e) => setCustomerSearch(e.target.value)}
+              style={{ flex: 1 }}
+            />
+            <button className="btn" type="submit">
+              Search
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => {
+                setCustomerSearch('');
+                loadCustomers('');
+              }}
+            >
+              Clear
+            </button>
+          </form>
+
+          {customerLoading ? (
+            <BrandedLoader text="Loading customers..." />
+          ) : (
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customers.length === 0 ? (
+                  <tr>
+                    <td colSpan="4">No customers found.</td>
+                  </tr>
+                ) : (
+                  customers.map((c) => (
+                    <tr key={c._id}>
+                      <td>{c.name}</td>
+                      <td>{c.email}</td>
+                      <td>{new Date(c.createdAt).toLocaleDateString()}</td>
+                      <td style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button
+                          className="btn-outline"
+                          style={{ padding: '6px 10px', fontSize: '12px' }}
+                          onClick={() => handleViewCustomer(c._id)}
+                        >
+                          View
+                        </button>
+                        <button
+                          className="btn"
+                          style={{ padding: '6px 10px', fontSize: '12px' }}
+                          onClick={() => handleOpenEditCustomer(c)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="btn-danger"
+                          style={{ padding: '6px 10px', fontSize: '12px' }}
+                          onClick={() => setDeleteCustomerTarget(c)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
+
+          {/* View Customer Modal */}
+          {selectedCustomerDetails && (
+            <div
+              className="modal-backdrop"
+              onClick={() => setSelectedCustomerDetails(null)}
+            >
+              <div
+                className="modal"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h2>Customer Details</h2>
+                <div className="customer-detail-grid">
+                  <div>
+                    <span className="info-label">NAME</span>
+                    <strong>{selectedCustomerDetails.customer?.name}</strong>
+                  </div>
+                  <div>
+                    <span className="info-label">EMAIL</span>
+                    <strong>{selectedCustomerDetails.customer?.email}</strong>
+                  </div>
+                  <div>
+                    <span className="info-label">ROLE</span>
+                    <strong>{selectedCustomerDetails.customer?.role}</strong>
+                  </div>
+                  <div>
+                    <span className="info-label">JOINED</span>
+                    <strong>
+                      {new Date(
+                        selectedCustomerDetails.customer?.createdAt
+                      ).toLocaleString()}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="info-label">TOTAL BOOKINGS</span>
+                    <strong>
+                      {selectedCustomerDetails.stats?.bookingsCount ?? 0}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="info-label">CONFIRMED SPEND</span>
+                    <strong>
+                      $
+                      {Number(
+                        selectedCustomerDetails.stats?.totalSpent ?? 0
+                      ).toLocaleString()}
+                    </strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setSelectedCustomerDetails(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Edit Customer Modal */}
+          {editingCustomer && (
+            <div
+              className="modal-backdrop"
+              onClick={() => setEditingCustomer(null)}
+            >
+              <div
+                className="modal"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h2>Edit Customer</h2>
+                <form
+                  onSubmit={handleSaveCustomerEdit}
+                  style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+                >
+                  <div className="form-group">
+                    <label>Full Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={customerEditForm.name}
+                      onChange={(e) =>
+                        setCustomerEditForm({
+                          ...customerEditForm,
+                          name: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Email</label>
+                    <input
+                      type="email"
+                      required
+                      value={customerEditForm.email}
+                      onChange={(e) =>
+                        setCustomerEditForm({
+                          ...customerEditForm,
+                          email: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>New Password (leave blank to keep current)</label>
+                    <input
+                      type="password"
+                      placeholder="Optional"
+                      value={customerEditForm.password}
+                      onChange={(e) =>
+                        setCustomerEditForm({
+                          ...customerEditForm,
+                          password: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                    <button className="btn" type="submit" style={{ flex: 1 }}>
+                      Save Changes
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      style={{ flex: 1 }}
+                      onClick={() => setEditingCustomer(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Delete Customer Confirmation */}
+          {deleteCustomerTarget && (
+            <div
+              className="modal-backdrop"
+              onClick={() => setDeleteCustomerTarget(null)}
+            >
+              <div
+                className="modal"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h2>Delete Customer Account?</h2>
+                <p style={{ color: '#cbd5e1', fontSize: '14px' }}>
+                  This will permanently delete{' '}
+                  <strong>{deleteCustomerTarget.name}</strong> (
+                  {deleteCustomerTarget.email}) and their bookings/orders.
+                  This action cannot be undone.
+                </p>
+                <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn-danger"
+                    style={{ flex: 1 }}
+                    onClick={handleConfirmDeleteCustomer}
+                  >
+                    Yes, Delete
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ flex: 1 }}
+                    onClick={() => setDeleteCustomerTarget(null)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {tab === 'users' && (
