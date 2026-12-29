@@ -47,7 +47,6 @@ export default function Events() {
     <div className="container">
       <h1 className="page-title">{t('browseArtists')}</h1>
 
-      {/* Search */}
       <div style={{ marginBottom: '18px', maxWidth: '420px' }}>
         <input
           type="text"
@@ -58,7 +57,6 @@ export default function Events() {
         />
       </div>
 
-      {/* Category Filters */}
       <div className="category-bar">
         <button
           className={`cat-btn ${categoryFromUrl === '' ? 'active' : ''}`}
@@ -80,7 +78,6 @@ export default function Events() {
         ))}
       </div>
 
-      {/* Grid */}
       {loading ? (
         <BrandedLoader text={t('loadingArtists')} />
       ) : artists.length === 0 ? (
