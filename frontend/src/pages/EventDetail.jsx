@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import BrandedLoader from '../components/BrandedLoader';
+import EventCard from '../components/EventCard';
 
 const QTY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -105,22 +106,68 @@ export default function EventDetail() {
   const [globalQty, setGlobalQty] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [relatedEvents, setRelatedEvents] = useState([]);
+  const [relatedLoading, setRelatedLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
     api
       .get(`/events/${id}`)
       .then((res) => {
-        setEvent(res.data.event);
+        const ev = res.data.event;
         const list = [...(res.data.tickets || [])].sort(
           (a, b) => a.price - b.price
         );
+        setEvent(ev);
         setTickets(list);
+
+        try {
+          const prices = list
+            .map((t) => Number(t.price))
+            .filter((n) => !Number.isNaN(n));
+          const lowest = prices.length ? Math.min(...prices) : null;
+          const recentEntry = {
+            _id: ev._id,
+            title: ev.title,
+            imageUrl: ev.imageUrl,
+            date: ev.date,
+            venue: {
+              name: ev.venue?.name || '',
+              city: ev.venue?.city || '',
+              address: ev.venue?.address || '',
+            },
+            artist: ev.artist
+              ? { name: ev.artist.name, slug: ev.artist.slug }
+              : null,
+            category: ev.category
+              ? { name: ev.category.name, slug: ev.category.slug }
+              : null,
+            startingPrice: lowest,
+          };
+          const raw = localStorage.getItem('tn_recent_events');
+          const existing = raw ? JSON.parse(raw) : [];
+          const filtered = Array.isArray(existing)
+            ? existing.filter((x) => x._id !== ev._id)
+            : [];
+          const updated = [recentEntry, ...filtered].slice(0, 6);
+          localStorage.setItem('tn_recent_events', JSON.stringify(updated));
+        } catch {
+          // ignore localStorage errors
+        }
       })
       .catch((err) =>
         setError(err.response?.data?.message || 'Could not load event')
       )
       .finally(() => setLoading(false));
+  }, [id]);
+
+  useEffect(() => {
+    setRelatedLoading(true);
+    api
+      .get(`/events/${id}/related`)
+      .then((res) => setRelatedEvents(res.data || []))
+      .catch(() => {})
+      .finally(() => setRelatedLoading(false));
   }, [id]);
 
   if (loading) {
@@ -201,7 +248,6 @@ export default function EventDetail() {
   const isStandardActive = isAll || selectedTier === 'standard';
   const isPremiumActive = isAll || selectedTier === 'premium';
   const isVipActive = isAll || selectedTier === 'vip';
-  const isMeetActive = isAll || selectedTier === 'meet_greet';
 
   const goToCheckout = (ticketId) => {
     navigate(`/checkout/${ticketId}?qty=${globalQty}`);
@@ -576,6 +622,91 @@ export default function EventDetail() {
             })
           )}
         </div>
+
+        {/* About this event */}
+        {(event.description || event.artist?.bio) && (
+          <section className="event-extra-section">
+            <h2>About this event</h2>
+            {event.description ? <p>{event.description}</p> : null}
+            {event.artist?.bio ? (
+              <div className="artist-bio-block">
+                <h3>About {event.artist.name}</h3>
+                <p>{event.artist.bio}</p>
+              </div>
+            ) : null}
+          </section>
+        )}
+
+        {/* Venue, delivery and policies */}
+        <section className="event-extra-section">
+          <h2>Venue &amp; Ticket Delivery</h2>
+          <div className="event-extra-grid">
+            <div className="event-extra-card">
+              <h3>Venue</h3>
+              <p>
+                <strong>{event.venue?.name}</strong>
+              </p>
+              <p>
+                {event.venue?.address}
+                {event.venue?.address ? ', ' : ''}
+                {event.venue?.city}
+              </p>
+            </div>
+
+            <div className="event-extra-card">
+              <h3>Ticket Delivery</h3>
+              <p>
+                Tickets are delivered to the email you enter at checkout after
+                payment verification.
+              </p>
+              <Link to="/delivery-info" className="vs-pink-link">
+                Delivery information →
+              </Link>
+            </div>
+
+            <div className="event-extra-card">
+              <h3>Booking Policies</h3>
+              <p>Review our terms and refund policy before booking.</p>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                  marginTop: '6px',
+                }}
+              >
+                <Link to="/terms" className="vs-pink-link">
+                  Terms &amp; Conditions
+                </Link>
+                <Link to="/refund-policy" className="vs-pink-link">
+                  Refund Policy
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Related events */}
+        <section className="event-extra-section">
+          <div className="section-head-row">
+            <h2>Related Events</h2>
+            <Link to="/events" className="section-link">
+              See all events →
+            </Link>
+          </div>
+
+          {relatedLoading ? (
+            <BrandedLoader text="Loading related events..." />
+          ) : relatedEvents.length === 0 ? (
+            <p className="muted-text">No related events right now.</p>
+          ) : (
+            <div className="grid">
+              {relatedEvents.map((ev) => (
+                <EventCard key={ev._id} event={ev} />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

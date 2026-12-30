@@ -1,22 +1,18 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-// Checks if user is logged in
+const JWT_SECRET = process.env.JWT_SECRET || 'ticketnova_secret_key';
+
 const protect = async (req, res, next) => {
   try {
     const header = req.headers.authorization;
     if (!header || !header.startsWith('Bearer ')) {
       return res.status(401).json({ message: 'Not authorized, no token' });
     }
-
     const token = header.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'ticketnova_secret_key');
+    const decoded = jwt.verify(token, JWT_SECRET);
     const user = await User.findById(decoded.id).select('-password');
-
-    if (!user) {
-      return res.status(401).json({ message: 'User not found' });
-    }
-
+    if (!user) return res.status(401).json({ message: 'User not found' });
     req.user = user;
     next();
   } catch (err) {
@@ -24,15 +20,27 @@ const protect = async (req, res, next) => {
   }
 };
 
-// Only allows admins
-const adminOnly = (req, res, next) => {
-  if (req.user && req.user.role === 'admin') {
-    return next();
+// Attaches req.user when a valid token is present, but never blocks the request
+const optionalAuth = async (req, res, next) => {
+  try {
+    const header = req.headers.authorization;
+    if (header && header.startsWith('Bearer ')) {
+      const token = header.split(' ')[1];
+      const decoded = jwt.verify(token, JWT_SECRET);
+      const user = await User.findById(decoded.id).select('-password');
+      if (user) req.user = user;
+    }
+  } catch (err) {
+    // ignore invalid token for optional auth
   }
+  next();
+};
+
+const adminOnly = (req, res, next) => {
+  if (req.user && req.user.role === 'admin') return next();
   return res.status(403).json({ message: 'Admin access required' });
 };
 
-// Only allows sellers or admins
 const sellerOnly = (req, res, next) => {
   if (req.user && (req.user.role === 'seller' || req.user.role === 'admin')) {
     return next();
@@ -40,4 +48,4 @@ const sellerOnly = (req, res, next) => {
   return res.status(403).json({ message: 'Seller access required' });
 };
 
-module.exports = { protect, adminOnly, sellerOnly };
+module.exports = { protect, optionalAuth, adminOnly, sellerOnly };

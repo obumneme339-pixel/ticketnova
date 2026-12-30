@@ -3,42 +3,228 @@ const Ticket = require('../models/Ticket');
 const Artist = require('../models/Artist');
 const Category = require('../models/Category');
 
+const escapeRegex = (text = '') =>
+  String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Attach startingPrice + soldCount for a list of events
+const attachPricing = async (events) => {
+  if (!events || events.length === 0) return [];
+  const eventIds = events.map((ev) => ev._id);
+  const tickets = await Ticket.find({ event: { $in: eventIds } });
+
+  return events.map((ev) => {
+    const evTickets = tickets.filter(
+      (t) => t.event.toString() === ev._id.toString()
+    );
+    const prices = evTickets
+      .map((t) => Number(t.price))
+      .filter((n) => !Number.isNaN(n));
+    const soldCount = evTickets.reduce(
+      (sum, t) => sum + Number(t.sold || 0),
+      0
+    );
+
+    return {
+      ...ev.toObject(),
+      startingPrice: prices.length ? Math.min(...prices) : null,
+      soldCount,
+    };
+  });
+};
+
 // GET /api/events
+// Supports: search, category, city, dateFrom, dateTo, minPrice, maxPrice,
+// sort (date_asc|date_desc|price_asc|price_desc|popularity|recent), limit, featured, public
 const getEvents = async (req, res) => {
   try {
-    const filter = { date: { $gte: new Date() } };
-    if (req.query.featured === 'true') filter.featured = true;
-    if (req.query.search) {
-      filter.title = { $regex: req.query.search, $options: 'i' };
+    const now = new Date();
+    const isAdmin = req.user && req.user.role === 'admin';
+    const forcePublic = req.query.public === 'true';
+
+    const filter = { date: { $gte: now } };
+
+    if (forcePublic || !isAdmin) {
+      filter.published = { $ne: false };
     }
+
+    if (req.query.featured === 'true') filter.featured = true;
+
+    if (req.query.category) {
+      const cat = await Category.findOne({
+        slug: req.query.category.toLowerCase(),
+      });
+      if (!cat) return res.json([]);
+      filter.category = cat._id;
+    }
+
+    if (req.query.city && req.query.city.trim()) {
+      filter['venue.city'] = {
+        $regex: new RegExp(escapeRegex(req.query.city.trim()), 'i'),
+      };
+    }
+
+    // Date range
+    let dateGte = now;
+    if (req.query.dateFrom) {
+      const d = new Date(req.query.dateFrom);
+      if (!isNaN(d) && d > dateGte) dateGte = d;
+    }
+    const dateFilter = { $gte: dateGte };
+    if (req.query.dateTo) {
+      const d = new Date(req.query.dateTo);
+      if (!isNaN(d)) {
+        d.setHours(23, 59, 59, 999);
+        dateFilter.$lte = d;
+      }
+    }
+    filter.date = dateFilter;
 
     let events = await Event.find(filter)
       .populate('artist')
-      .populate('category')
-      .sort({ date: 1 });
+      .populate('category');
 
-    if (req.query.category) {
+    if (req.query.search && req.query.search.trim()) {
+      const rx = new RegExp(escapeRegex(req.query.search.trim()), 'i');
       events = events.filter(
         (ev) =>
-          ev.category &&
-          ev.category.slug === req.query.category.toLowerCase()
+          rx.test(ev.title || '') ||
+          rx.test(ev.artist?.name || '') ||
+          rx.test(ev.venue?.name || '') ||
+          rx.test(ev.venue?.city || '')
       );
     }
 
-    const eventIds = events.map((ev) => ev._id);
-    const tickets = await Ticket.find({ event: { $in: eventIds } });
+    let enriched = await attachPricing(events);
 
-    const enriched = events.map((ev) => {
-      const evTickets = tickets.filter(
-        (t) => t.event.toString() === ev._id.toString()
+    if (req.query.minPrice || req.query.maxPrice) {
+      const min = req.query.minPrice ? Number(req.query.minPrice) : null;
+      const max = req.query.maxPrice ? Number(req.query.maxPrice) : null;
+      enriched = enriched.filter((ev) => {
+        if (ev.startingPrice == null) return false;
+        if (min != null && ev.startingPrice < min) return false;
+        if (max != null && ev.startingPrice > max) return false;
+        return true;
+      });
+    }
+
+    const sort = (req.query.sort || 'date_asc').toLowerCase();
+    const byDateAsc = (a, b) => new Date(a.date) - new Date(b.date);
+
+    if (sort === 'date_desc') {
+      enriched.sort((a, b) => new Date(b.date) - new Date(a.date));
+    } else if (sort === 'price_asc') {
+      enriched.sort(
+        (a, b) =>
+          (a.startingPrice ?? Infinity) - (b.startingPrice ?? Infinity) ||
+          byDateAsc(a, b)
       );
-      const prices = evTickets.map((t) => t.price);
+    } else if (sort === 'price_desc') {
+      enriched.sort(
+        (a, b) =>
+          (b.startingPrice ?? -1) - (a.startingPrice ?? -1) ||
+          byDateAsc(a, b)
+      );
+    } else if (sort === 'popularity') {
+      enriched.sort(
+        (a, b) => (b.soldCount || 0) - (a.soldCount || 0) || byDateAsc(a, b)
+      );
+    } else if (sort === 'recent') {
+      enriched.sort(
+        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+      );
+    } else {
+      enriched.sort(byDateAsc);
+    }
+
+    const limit = Number(req.query.limit);
+    if (limit && limit > 0) enriched = enriched.slice(0, limit);
+
+    res.json(enriched);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// GET /api/events/meta/summary
+const getEventsMeta = async (req, res) => {
+  try {
+    const now = new Date();
+    const events = await Event.find({
+      date: { $gte: now },
+      published: { $ne: false },
+    })
+      .populate('category')
+      .sort({ date: 1 });
+
+    const categories = await Category.find().sort({ name: 1 });
+
+    const categoriesWithCounts = categories.map((cat) => {
+      const catEvents = events.filter(
+        (ev) => ev.category && ev.category._id.toString() === cat._id.toString()
+      );
+      const sample = catEvents.find((ev) => ev.imageUrl) || catEvents[0] || null;
       return {
-        ...ev.toObject(),
-        startingPrice: prices.length ? Math.min(...prices) : null,
+        _id: cat._id,
+        name: cat.name,
+        slug: cat.slug,
+        count: catEvents.length,
+        imageUrl: sample ? sample.imageUrl : '',
       };
     });
 
+    const cityMap = {};
+    events.forEach((ev) => {
+      const city = ((ev.venue && ev.venue.city) || '').trim();
+      if (!city) return;
+      cityMap[city] = (cityMap[city] || 0) + 1;
+    });
+
+    const cities = Object.keys(cityMap)
+      .map((city) => ({ city, count: cityMap[city] }))
+      .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city))
+      .slice(0, 12);
+
+    res.json({ categories: categoriesWithCounts, cities });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// GET /api/events/:id/related
+const getRelatedEvents = async (req, res) => {
+  try {
+    const event = await Event.findById(req.params.id);
+    if (!event) return res.status(404).json({ message: 'Event not found' });
+
+    const now = new Date();
+
+    let related = await Event.find({
+      _id: { $ne: event._id },
+      date: { $gte: now },
+      published: { $ne: false },
+      $or: [{ category: event.category }, { artist: event.artist }],
+    })
+      .populate('artist')
+      .populate('category')
+      .sort({ date: 1 })
+      .limit(4);
+
+    if (related.length < 4) {
+      const existingIds = related.map((r) => r._id);
+      existingIds.push(event._id);
+      const fill = await Event.find({
+        _id: { $nin: existingIds },
+        date: { $gte: now },
+        published: { $ne: false },
+      })
+        .populate('artist')
+        .populate('category')
+        .sort({ date: 1 })
+        .limit(4 - related.length);
+      related = [...related, ...fill];
+    }
+
+    const enriched = await attachPricing(related);
     res.json(enriched);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -56,7 +242,6 @@ const getEventById = async (req, res) => {
       return res.status(404).json({ message: 'Event not found' });
     }
 
-    // Sort tickets lowest price first
     const tickets = await Ticket.find({ event: event._id }).sort({ price: 1 });
 
     const visibleTickets = tickets.filter(
@@ -73,6 +258,7 @@ const getEventById = async (req, res) => {
 const createEvent = async (req, res) => {
   try {
     const eventData = { ...req.body };
+
     if (req.user.role === 'seller') {
       eventData.seller = req.user._id;
     }
@@ -127,4 +313,12 @@ const deleteEvent = async (req, res) => {
   }
 };
 
-module.exports = { getEvents, getEventById, createEvent, updateEvent, deleteEvent };
+module.exports = {
+  getEvents,
+  getEventsMeta,
+  getRelatedEvents,
+  getEventById,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+};

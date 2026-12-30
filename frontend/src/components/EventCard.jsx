@@ -52,16 +52,21 @@ export default function EventCard({ event }) {
         <p className="card-meta meta-icon-row">
           <PinIcon size={14} />
           <span>
-            {event.venue?.name}, {event.venue?.city}
+            {event.venue?.name}
+            {event.venue?.city ? `, ${event.venue.city}` : ''}
           </span>
         </p>
 
         <div className="card-footer">
-          <Link
-            to={`/events/${event._id}`}
-            className="btn card-btn"
-            style={{ width: '100%', textAlign: 'center' }}
-          >
+          {event.startingPrice != null ? (
+            <span className="card-price">
+              From ${Number(event.startingPrice).toLocaleString()}
+            </span>
+          ) : (
+            <span />
+          )}
+
+          <Link to={`/events/${event._id}`} className="btn card-btn">
             View Tickets
           </Link>
         </div>
