@@ -58,7 +58,7 @@ app.use('/api/bookings', require('./routes/bookingRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/tickets', require('./routes/ticketRoutes'));
-
+app.use('/api/settings', require('./routes/settingsRoutes'));
 // Health check
 app.get('/', (req, res) => {
   res.json({ message: 'TicketNova backend is alive!' });

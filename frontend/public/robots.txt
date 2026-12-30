@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /checkout
+Disallow: /my-bookings
+Disallow: /dashboard
+Disallow: /seller
+
+Sitemap: https://www.ticketnova.website/sitemap.xml

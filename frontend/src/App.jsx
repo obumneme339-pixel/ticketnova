@@ -13,6 +13,15 @@ import CustomerDashboard from './pages/CustomerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import SellerDashboard from './pages/SellerDashboard';
 
+// Phase 1 trust pages
+import About from './pages/About';
+import Contact from './pages/Contact';
+import FAQ from './pages/FAQ';
+import Terms from './pages/Terms';
+import Privacy from './pages/Privacy';
+import RefundPolicy from './pages/RefundPolicy';
+import DeliveryInfo from './pages/DeliveryInfo';
+
 export default function App() {
   return (
     <div className="app-shell">
@@ -29,6 +38,14 @@ export default function App() {
           <Route path="/dashboard" element={<CustomerDashboard />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/seller" element={<SellerDashboard />} />
+
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/faq" element={<FAQ />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/refund-policy" element={<RefundPolicy />} />
+          <Route path="/delivery-info" element={<DeliveryInfo />} />
         </Routes>
       </main>
       <Footer />
