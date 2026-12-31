@@ -11,6 +11,11 @@ const userSchema = new mongoose.Schema(
       enum: ['customer', 'seller', 'admin'],
       default: 'customer',
     },
+    adminLevel: {
+      type: String,
+      enum: ['super', 'support'],
+      default: 'super',
+    },
     accountStatus: {
       type: String,
       enum: ['active', 'suspended'],

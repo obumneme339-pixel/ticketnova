@@ -18,21 +18,36 @@ const {
   replenishAllArtists,
 } = require('../services/tourReplenishService');
 const { notifyBookingStatus } = require('../services/telegramService');
+const {
+  sendBookingEmail,
+  buildDefaultTemplates,
+  getSmtpConfig,
+} = require('../services/emailService');
 
-const { protect, adminOnly } = require('../middleware/auth');
+const {
+  protect,
+  adminOnly,
+  superAdminOnly,
+} = require('../middleware/auth');
 
 router.use(protect, adminOnly);
 
-async function logActivity(admin, action, details = '') {
+async function logActivity(req, action, details = '', category = 'other') {
   try {
     await AdminLog.create({
-      admin: admin._id,
-      adminName: admin.name || 'Admin',
+      admin: req.user._id,
+      adminName: req.user.name || 'Admin',
+      category,
       action,
       details,
+      ip:
+        req.headers['x-forwarded-for']?.toString().split(',')[0].trim() ||
+        req.socket?.remoteAddress ||
+        '',
+      userAgent: req.headers['user-agent'] || '',
     });
   } catch {
-    // ignore logging errors
+    // ignore
   }
 }
 
@@ -48,6 +63,7 @@ router.get('/stats', async (req, res) => {
       confirmedBookings,
       pendingBookings,
       cancelledBookings,
+      refundRequests,
     ] = await Promise.all([
       User.countDocuments({ role: 'customer' }),
       Event.countDocuments(),
@@ -57,6 +73,7 @@ router.get('/stats', async (req, res) => {
       Booking.find({ status: 'confirmed' }),
       Booking.countDocuments({ status: 'pending' }),
       Booking.countDocuments({ status: 'cancelled' }),
+      Booking.countDocuments({ refundStatus: 'requested' }),
     ]);
 
     const totalRevenue = confirmedBookings.reduce(
@@ -81,6 +98,7 @@ router.get('/stats', async (req, res) => {
       confirmedBookings: confirmedBookings.length,
       cancelledBookings,
       availableTickets,
+      refundRequests,
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -102,8 +120,15 @@ router.get('/overview', async (req, res) => {
             Seller.countDocuments(),
           ]);
           const confirmed = await Booking.find({ status: 'confirmed' });
-          const pendingBookings = await Booking.countDocuments({ status: 'pending' });
-          const cancelledBookings = await Booking.countDocuments({ status: 'cancelled' });
+          const pendingBookings = await Booking.countDocuments({
+            status: 'pending',
+          });
+          const cancelledBookings = await Booking.countDocuments({
+            status: 'cancelled',
+          });
+          const refundRequests = await Booking.countDocuments({
+            refundStatus: 'requested',
+          });
           const totalRevenue = confirmed.reduce(
             (s, b) => s + Number(b.totalAmount || 0),
             0
@@ -124,6 +149,7 @@ router.get('/overview', async (req, res) => {
             confirmedBookings: confirmed.length,
             cancelledBookings,
             availableTickets,
+            refundRequests,
           };
         })(),
         Booking.find()
@@ -139,7 +165,6 @@ router.get('/overview', async (req, res) => {
         Booking.find().select('totalAmount status createdAt'),
       ]);
 
-    // Build trend buckets
     const now = new Date();
     const buckets = [];
 
@@ -149,7 +174,10 @@ router.get('/overview', async (req, res) => {
         d.setHours(0, 0, 0, 0);
         d.setDate(d.getDate() - i);
         buckets.push({
-          label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          label: d.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+          }),
           start: d,
           end: new Date(d.getTime() + 24 * 60 * 60 * 1000),
           revenue: 0,
@@ -210,7 +238,7 @@ router.get('/overview', async (req, res) => {
   }
 });
 
-// ================= USERS / ROLES =================
+// ================= USERS / ROLES / STAFF LEVEL =================
 router.get('/users', async (req, res) => {
   try {
     const users = await User.find().select('-password').sort({ createdAt: -1 });
@@ -220,7 +248,7 @@ router.get('/users', async (req, res) => {
   }
 });
 
-router.put('/users/:id/role', async (req, res) => {
+router.put('/users/:id/role', superAdminOnly, async (req, res) => {
   try {
     const { role } = req.body;
     if (!['customer', 'seller', 'admin'].includes(role)) {
@@ -233,7 +261,39 @@ router.put('/users/:id/role', async (req, res) => {
     ).select('-password');
 
     if (!user) return res.status(404).json({ message: 'User not found' });
-    await logActivity(req.user, 'ROLE_CHANGE', `${user.email} -> ${role}`);
+    await logActivity(req, 'ROLE_CHANGE', `${user.email} -> ${role}`, 'role');
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// Update adminLevel (Super Admin vs Support Staff)
+router.put('/users/:id/admin-level', superAdminOnly, async (req, res) => {
+  try {
+    const { adminLevel } = req.body;
+    if (!['super_admin', 'support_staff'].includes(adminLevel)) {
+      return res.status(400).json({ message: 'Invalid admin level' });
+    }
+
+    const user = await User.findOneAndUpdate(
+      { _id: req.params.id, role: 'admin' },
+      { adminLevel },
+      { new: true }
+    ).select('-password');
+
+    if (!user) {
+      return res
+        .status(404)
+        .json({ message: 'Admin user not found' });
+    }
+
+    await logActivity(
+      req,
+      'ADMIN_LEVEL_CHANGE',
+      `${user.email} -> ${adminLevel}`,
+      'role'
+    );
     res.json(user);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -333,7 +393,7 @@ router.put('/customers/:id', async (req, res) => {
     }
 
     await customer.save();
-    await logActivity(req.user, 'CUSTOMER_UPDATE', customer.email);
+    await logActivity(req, 'CUSTOMER_UPDATE', customer.email, 'customer');
 
     const safe = await User.findById(customer._id).select('-password');
     res.json({ message: 'Customer updated successfully', customer: safe });
@@ -358,9 +418,10 @@ router.put('/customers/:id/status', async (req, res) => {
     if (!customer) return res.status(404).json({ message: 'Customer not found' });
 
     await logActivity(
-      req.user,
+      req,
       accountStatus === 'suspended' ? 'CUSTOMER_SUSPEND' : 'CUSTOMER_ACTIVATE',
-      customer.email
+      customer.email,
+      'customer'
     );
     res.json({ message: `Customer set to ${accountStatus}`, customer });
   } catch (err) {
@@ -368,7 +429,7 @@ router.put('/customers/:id/status', async (req, res) => {
   }
 });
 
-router.delete('/customers/:id', async (req, res) => {
+router.delete('/customers/:id', superAdminOnly, async (req, res) => {
   try {
     const customer = await User.findOne({
       _id: req.params.id,
@@ -383,7 +444,7 @@ router.delete('/customers/:id', async (req, res) => {
     await Order.deleteMany({ user: customer._id });
     await User.findByIdAndDelete(customer._id);
 
-    await logActivity(req.user, 'CUSTOMER_DELETE', customer.email);
+    await logActivity(req, 'CUSTOMER_DELETE', customer.email, 'customer');
     res.json({ message: 'Customer account deleted successfully' });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -408,7 +469,7 @@ router.put('/sellers/:id/approve', async (req, res) => {
       { new: true }
     );
     if (!seller) return res.status(404).json({ message: 'Seller not found' });
-    await logActivity(req.user, 'SELLER_APPROVE', seller.businessName);
+    await logActivity(req, 'SELLER_APPROVE', seller.businessName, 'other');
     res.json(seller);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -418,13 +479,17 @@ router.put('/sellers/:id/approve', async (req, res) => {
 // ================= BOOKINGS =================
 router.get('/bookings', async (req, res) => {
   try {
-    const { search, status } = req.query;
+    const { search, status, refund } = req.query;
     const filter = {};
     if (status && status !== 'all') filter.status = status;
+    if (refund && refund !== 'all') filter.refundStatus = refund;
 
     let bookings = await Booking.find(filter)
       .populate('user', 'name email')
-      .populate('event', 'title date venue')
+      .populate({
+        path: 'event',
+        populate: { path: 'artist' },
+      })
       .sort({ createdAt: -1 });
 
     if (search && search.trim()) {
@@ -434,6 +499,7 @@ router.get('/bookings', async (req, res) => {
           rx.test(b._id.toString()) ||
           rx.test(b.user?.name || '') ||
           rx.test(b.user?.email || '') ||
+          rx.test(b.contactEmail || '') ||
           rx.test(b.event?.title || '')
       );
     }
@@ -451,16 +517,18 @@ router.get('/bookings/export', async (req, res) => {
       .populate('event', 'title')
       .sort({ createdAt: -1 });
 
-    const header = 'Booking ID,Customer,Email,Event,Total,Status,Verified,Created At\n';
+    const header =
+      'Booking ID,Customer,Email,Event,Total,Status,Refund Status,Verified,Created At\n';
     const rows = bookings
       .map((b) =>
         [
           b._id,
           `"${(b.user?.name || '').replace(/"/g, '""')}"`,
-          `"${(b.user?.email || '').replace(/"/g, '""')}"`,
+          `"${(b.contactEmail || b.user?.email || '').replace(/"/g, '""')}"`,
           `"${(b.event?.title || '').replace(/"/g, '""')}"`,
           b.totalAmount || 0,
           b.status,
+          b.refundStatus || 'none',
           b.paymentVerified ? 'Yes' : 'No',
           new Date(b.createdAt).toISOString(),
         ].join(',')
@@ -468,13 +536,17 @@ router.get('/bookings/export', async (req, res) => {
       .join('\n');
 
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename=ticketnova-bookings.csv');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename=ticketnova-bookings.csv'
+    );
     res.send(header + rows);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 });
 
+// Confirm booking + send email + telegram
 router.put('/bookings/:id/confirm', async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -484,7 +556,9 @@ router.put('/bookings/:id/confirm', async (req, res) => {
       return res.json({ message: 'Booking already confirmed', booking });
     }
     if (booking.status === 'cancelled') {
-      return res.status(400).json({ message: 'Cannot confirm a cancelled booking' });
+      return res
+        .status(400)
+        .json({ message: 'Cannot confirm a cancelled booking' });
     }
 
     for (const item of booking.items) {
@@ -510,7 +584,12 @@ router.put('/bookings/:id/confirm', async (req, res) => {
 
     await Order.findOneAndUpdate({ booking: booking._id }, { status: 'paid' });
 
-    await logActivity(req.user, 'BOOKING_CONFIRM', booking._id.toString());
+    await logActivity(
+      req,
+      'BOOKING_CONFIRM',
+      booking._id.toString(),
+      'booking'
+    );
 
     try {
       const populated = await Booking.findById(booking._id)
@@ -526,6 +605,16 @@ router.put('/bookings/:id/confirm', async (req, res) => {
       }
     } catch (tgErr) {
       console.log('[Telegram confirm notify error]', tgErr.message);
+    }
+
+    // Payment confirmed email
+    try {
+      await sendBookingEmail({
+        bookingId: booking._id,
+        templateKey: 'paymentConfirmed',
+      });
+    } catch (emailErr) {
+      console.log('[Email confirm error]', emailErr.message);
     }
 
     res.json({ message: 'Booking confirmed and payment verified', booking });
@@ -548,7 +637,6 @@ router.put('/bookings/:id/status', async (req, res) => {
       return res.json({ message: 'Status unchanged', booking });
     }
 
-    // If confirming from pending -> increase sold
     if (status === 'confirmed' && booking.status === 'pending') {
       for (const item of booking.items) {
         const ticket = await Ticket.findById(item.ticket);
@@ -566,10 +654,12 @@ router.put('/bookings/:id/status', async (req, res) => {
         await ticket.save();
       }
       booking.paymentVerified = true;
-      await Order.findOneAndUpdate({ booking: booking._id }, { status: 'paid' });
+      await Order.findOneAndUpdate(
+        { booking: booking._id },
+        { status: 'paid' }
+      );
     }
 
-    // If cancelling a confirmed booking -> restore sold count
     if (status === 'cancelled' && booking.status === 'confirmed') {
       for (const item of booking.items) {
         const ticket = await Ticket.findById(item.ticket);
@@ -580,14 +670,178 @@ router.put('/bookings/:id/status', async (req, res) => {
     }
 
     if (status === 'cancelled') {
-      await Order.findOneAndUpdate({ booking: booking._id }, { status: 'refunded' });
+      await Order.findOneAndUpdate(
+        { booking: booking._id },
+        { status: 'refunded' }
+      );
     }
 
     booking.status = status;
     await booking.save();
 
-    await logActivity(req.user, `BOOKING_${status.toUpperCase()}`, booking._id.toString());
+    await logActivity(
+      req,
+      `BOOKING_${status.toUpperCase()}`,
+      booking._id.toString(),
+      'booking'
+    );
+
+    if (status === 'cancelled') {
+      try {
+        await sendBookingEmail({
+          bookingId: booking._id,
+          templateKey: 'bookingCancelled',
+        });
+      } catch {
+        // ignore
+      }
+    }
+
     res.json({ message: `Booking marked as ${status}`, booking });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// Resend confirmation email (uses emailService — honest about SMTP)
+router.post('/bookings/:id/resend-email', async (req, res) => {
+  try {
+    const { templateKey } = req.body;
+    const allowed = [
+      'bookingConfirmation',
+      'paymentConfirmed',
+      'bookingCancelled',
+      'refundApproved',
+    ];
+    const key = allowed.includes(templateKey)
+      ? templateKey
+      : 'bookingConfirmation';
+
+    const result = await sendBookingEmail({
+      bookingId: req.params.id,
+      templateKey: key,
+    });
+
+    await logActivity(
+      req,
+      'BOOKING_EMAIL_RESEND',
+      `${req.params.id} (${key}) -> ${result.sent ? 'sent' : result.reason}`,
+      'booking'
+    );
+
+    if (!result.sent) {
+      return res.status(400).json({
+        message: result.reason || 'Email could not be sent',
+      });
+    }
+
+    res.json({ message: `Email sent to ${result.to}` });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ================= REFUND WORKFLOW =================
+// Approve or reject a refund request
+router.put('/bookings/:id/refund', superAdminOnly, async (req, res) => {
+  try {
+    const { decision, note, amount } = req.body; // decision: 'approve' | 'reject'
+    if (!['approve', 'reject'].includes(decision)) {
+      return res
+        .status(400)
+        .json({ message: 'Decision must be approve or reject' });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+
+    if (booking.refundStatus !== 'requested') {
+      return res.status(400).json({
+        message: 'No pending refund request on this booking',
+      });
+    }
+
+    if (decision === 'approve') {
+      const refundAmount =
+        amount != null
+          ? Number(amount)
+          : Number(booking.refundAmount || booking.totalAmount || 0);
+
+      booking.refundStatus = 'approved';
+      booking.refundAmount = refundAmount;
+      booking.refundProcessedAt = new Date();
+      booking.refundAdminNote = note || '';
+      booking.status = 'cancelled';
+      booking.refundHistory = booking.refundHistory || [];
+      booking.refundHistory.push({
+        action: 'approved',
+        amount: refundAmount,
+        note: note || '',
+        byUser: req.user._id,
+        byName: req.user.name || 'Super Admin',
+      });
+
+      // Restore sold count if it had been confirmed
+      if (booking.paymentVerified) {
+        for (const item of booking.items) {
+          const ticket = await Ticket.findById(item.ticket);
+          if (!ticket) continue;
+          ticket.sold = Math.max(0, ticket.sold - item.quantity);
+          await ticket.save();
+        }
+      }
+
+      await Order.findOneAndUpdate(
+        { booking: booking._id },
+        { status: 'refunded' }
+      );
+
+      await booking.save();
+
+      await logActivity(
+        req,
+        'REFUND_APPROVED',
+        `${booking._id} — $${refundAmount}`,
+        'refund'
+      );
+
+      try {
+        await sendBookingEmail({
+          bookingId: booking._id,
+          templateKey: 'refundApproved',
+        });
+      } catch {
+        // ignore
+      }
+    } else {
+      booking.refundStatus = 'rejected';
+      booking.refundProcessedAt = new Date();
+      booking.refundAdminNote = note || '';
+      booking.refundHistory = booking.refundHistory || [];
+      booking.refundHistory.push({
+        action: 'rejected',
+        amount: 0,
+        note: note || '',
+        byUser: req.user._id,
+        byName: req.user.name || 'Super Admin',
+      });
+      await booking.save();
+
+      await logActivity(
+        req,
+        'REFUND_REJECTED',
+        `${booking._id} — ${note || 'no note'}`,
+        'refund'
+      );
+    }
+
+    res.json({
+      message:
+        decision === 'approve'
+          ? 'Refund approved and booking cancelled'
+          : 'Refund request rejected',
+      booking,
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -615,17 +869,17 @@ router.post('/categories', async (req, res) => {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
     const cat = await Category.create({ name: name.trim(), slug });
-    await logActivity(req.user, 'CATEGORY_CREATE', cat.name);
+    await logActivity(req, 'CATEGORY_CREATE', cat.name, 'event');
     res.status(201).json(cat);
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 });
 
-router.delete('/categories/:id', async (req, res) => {
+router.delete('/categories/:id', superAdminOnly, async (req, res) => {
   try {
     await Category.findByIdAndDelete(req.params.id);
-    await logActivity(req.user, 'CATEGORY_DELETE', req.params.id);
+    await logActivity(req, 'CATEGORY_DELETE', req.params.id, 'event');
     res.json({ message: 'Category deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -643,9 +897,10 @@ router.put('/events/:id/publish', async (req, res) => {
     );
     if (!event) return res.status(404).json({ message: 'Event not found' });
     await logActivity(
-      req.user,
+      req,
       published ? 'EVENT_PUBLISH' : 'EVENT_UNPUBLISH',
-      event.title
+      event.title,
+      'event'
     );
     res.json(event);
   } catch (err) {
@@ -686,7 +941,7 @@ router.post('/pool', async (req, res) => {
       promoted: false,
     });
 
-    await logActivity(req.user, 'POOL_ADD', `${title} — ${city}`);
+    await logActivity(req, 'POOL_ADD', `${title} — ${city}`, 'event');
     res.status(201).json(poolItem);
   } catch (err) {
     if (err.code === 11000) {
@@ -701,7 +956,7 @@ router.post('/pool', async (req, res) => {
 router.delete('/pool/:id', async (req, res) => {
   try {
     await TourDatePool.findByIdAndDelete(req.params.id);
-    await logActivity(req.user, 'POOL_DELETE', req.params.id);
+    await logActivity(req, 'POOL_DELETE', req.params.id, 'event');
     res.json({ message: 'Pool date deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -712,7 +967,12 @@ router.post('/replenish', async (req, res) => {
   try {
     const removed = await cleanupPastEvents();
     await replenishAllArtists(5);
-    await logActivity(req.user, 'REPLENISH_RUN', `Removed ${removed} past events`);
+    await logActivity(
+      req,
+      'REPLENISH_RUN',
+      `Removed ${removed} past events`,
+      'event'
+    );
     res.json({
       message: `Replenish complete. Removed ${removed} past event(s) and ensured 5 upcoming shows per artist.`,
       removed,
@@ -722,14 +982,33 @@ router.post('/replenish', async (req, res) => {
   }
 });
 
-// ================= CONTENT / SETTINGS =================
+// ================= CONTENT / SETTINGS / EMAIL TEMPLATES =================
 router.get('/settings', async (req, res) => {
   try {
     let settings = await SiteSetting.findOne({ key: 'global' });
     if (!settings) {
       settings = await SiteSetting.create({ key: 'global' });
     }
-    res.json(settings);
+    const defaults = buildDefaultTemplates();
+    const mergedTemplates = {
+      bookingConfirmation:
+        settings.emailTemplates?.bookingConfirmation ||
+        defaults.bookingConfirmation,
+      paymentConfirmed:
+        settings.emailTemplates?.paymentConfirmed ||
+        defaults.paymentConfirmed,
+      bookingCancelled:
+        settings.emailTemplates?.bookingCancelled ||
+        defaults.bookingCancelled,
+      refundApproved:
+        settings.emailTemplates?.refundApproved || defaults.refundApproved,
+    };
+
+    res.json({
+      ...settings.toObject(),
+      emailTemplates: mergedTemplates,
+      smtpConfigured: !!getSmtpConfig(),
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -737,7 +1016,14 @@ router.get('/settings', async (req, res) => {
 
 router.put('/settings', async (req, res) => {
   try {
-    const { announcement, supportEmail, supportTelegram, terms, faq } = req.body;
+    const {
+      announcement,
+      supportEmail,
+      supportTelegram,
+      terms,
+      faq,
+      emailTemplates,
+    } = req.body;
 
     const settings = await SiteSetting.findOneAndUpdate(
       { key: 'global' },
@@ -747,12 +1033,18 @@ router.put('/settings', async (req, res) => {
         supportTelegram,
         terms,
         faq: Array.isArray(faq) ? faq : [],
+        emailTemplates: {
+          bookingConfirmation: emailTemplates?.bookingConfirmation || '',
+          paymentConfirmed: emailTemplates?.paymentConfirmed || '',
+          bookingCancelled: emailTemplates?.bookingCancelled || '',
+          refundApproved: emailTemplates?.refundApproved || '',
+        },
         updatedBy: req.user._id,
       },
       { new: true, upsert: true }
     );
 
-    await logActivity(req.user, 'SETTINGS_UPDATE', 'Site settings updated');
+    await logActivity(req, 'SETTINGS_UPDATE', 'Site settings updated', 'settings');
     res.json(settings);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -787,7 +1079,9 @@ router.put('/profile', async (req, res) => {
       }
       const ok = await admin.matchPassword(currentPassword);
       if (!ok) {
-        return res.status(400).json({ message: 'Current password is incorrect' });
+        return res
+          .status(400)
+          .json({ message: 'Current password is incorrect' });
       }
       if (newPassword.length < 6) {
         return res
@@ -798,7 +1092,7 @@ router.put('/profile', async (req, res) => {
     }
 
     await admin.save();
-    await logActivity(req.user, 'ADMIN_PROFILE_UPDATE', admin.email);
+    await logActivity(req, 'ADMIN_PROFILE_UPDATE', admin.email, 'auth');
 
     res.json({
       message: 'Profile updated successfully',
@@ -807,6 +1101,7 @@ router.put('/profile', async (req, res) => {
         name: admin.name,
         email: admin.email,
         role: admin.role,
+        adminLevel: admin.adminLevel,
       },
     });
   } catch (err) {
@@ -817,6 +1112,18 @@ router.put('/profile', async (req, res) => {
 router.get('/activity', async (req, res) => {
   try {
     const logs = await AdminLog.find().sort({ createdAt: -1 }).limit(100);
+    res.json(logs);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// Admin login history only
+router.get('/login-history', async (req, res) => {
+  try {
+    const logs = await AdminLog.find({ action: 'ADMIN_LOGIN' })
+      .sort({ createdAt: -1 })
+      .limit(100);
     res.json(logs);
   } catch (err) {
     res.status(500).json({ message: err.message });

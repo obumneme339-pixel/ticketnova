@@ -20,7 +20,6 @@ const protect = async (req, res, next) => {
   }
 };
 
-// Attaches req.user when a valid token is present, but never blocks the request
 const optionalAuth = async (req, res, next) => {
   try {
     const header = req.headers.authorization;
@@ -30,8 +29,8 @@ const optionalAuth = async (req, res, next) => {
       const user = await User.findById(decoded.id).select('-password');
       if (user) req.user = user;
     }
-  } catch (err) {
-    // ignore invalid token for optional auth
+  } catch {
+    // ignore invalid optional token
   }
   next();
 };
@@ -41,6 +40,17 @@ const adminOnly = (req, res, next) => {
   return res.status(403).json({ message: 'Admin access required' });
 };
 
+const superAdminOnly = (req, res, next) => {
+  if (
+    req.user &&
+    req.user.role === 'admin' &&
+    (!req.user.adminLevel || req.user.adminLevel === 'super')
+  ) {
+    return next();
+  }
+  return res.status(403).json({ message: 'Super Admin access required' });
+};
+
 const sellerOnly = (req, res, next) => {
   if (req.user && (req.user.role === 'seller' || req.user.role === 'admin')) {
     return next();
@@ -48,4 +58,4 @@ const sellerOnly = (req, res, next) => {
   return res.status(403).json({ message: 'Seller access required' });
 };
 
-module.exports = { protect, optionalAuth, adminOnly, sellerOnly };
+module.exports = { protect, optionalAuth, adminOnly, superAdminOnly, sellerOnly };

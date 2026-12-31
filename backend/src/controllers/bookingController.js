@@ -3,30 +3,23 @@ const Event = require('../models/Event');
 const Ticket = require('../models/Ticket');
 const Order = require('../models/Order');
 const User = require('../models/User');
+const AdminLog = require('../models/AdminLog');
 const { notifyNewBooking, sendTelegramMessage } = require('../services/telegramService');
 
 function escapeHtml(text = '') {
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// POST /api/bookings  (protected - logged-in customer)
 const createBooking = async (req, res) => {
   try {
     const { eventId, items, contactEmail } = req.body;
 
     if (!eventId || !Array.isArray(items) || items.length === 0) {
-      return res
-        .status(400)
-        .json({ message: 'Event and ticket items are required' });
+      return res.status(400).json({ message: 'Event and ticket items are required' });
     }
 
     const event = await Event.findById(eventId).populate('artist');
-    if (!event) {
-      return res.status(404).json({ message: 'Event not found' });
-    }
+    if (!event) return res.status(404).json({ message: 'Event not found' });
 
     let totalAmount = 0;
     const bookingItems = [];
@@ -38,21 +31,14 @@ const createBooking = async (req, res) => {
       }
 
       const ticket = await Ticket.findById(item.ticketId);
-      if (!ticket) {
-        return res.status(404).json({ message: 'Ticket tier not found' });
-      }
+      if (!ticket) return res.status(404).json({ message: 'Ticket tier not found' });
 
       if (ticket.event.toString() !== event._id.toString()) {
-        return res
-          .status(400)
-          .json({ message: 'Ticket does not belong to this event' });
+        return res.status(400).json({ message: 'Ticket does not belong to this event' });
       }
 
-      // Meet-and-greet must be officially authorized
       if (ticket.tier === 'meet_greet' && !ticket.isAuthorized) {
-        return res
-          .status(400)
-          .json({ message: 'Meet-and-greet is not authorized for this event' });
+        return res.status(400).json({ message: 'Meet-and-greet is not authorized for this event' });
       }
 
       const available = ticket.quantity - ticket.sold;
@@ -62,9 +48,7 @@ const createBooking = async (req, res) => {
         });
       }
 
-      // Server calculates price — never trust frontend price
-      const lineTotal = ticket.price * quantity;
-      totalAmount += lineTotal;
+      totalAmount += ticket.price * quantity;
 
       bookingItems.push({
         ticket: ticket._id,
@@ -74,7 +58,6 @@ const createBooking = async (req, res) => {
       });
     }
 
-    // Booking starts as PENDING and NOT verified
     const booking = await Booking.create({
       user: req.user._id,
       event: event._id,
@@ -85,7 +68,6 @@ const createBooking = async (req, res) => {
       paymentVerified: false,
     });
 
-    // Create unpaid Order record (status: created)
     await Order.create({
       booking: booking._id,
       user: req.user._id,
@@ -94,7 +76,6 @@ const createBooking = async (req, res) => {
       status: 'created',
     });
 
-    // 🔔 Notify Telegram (non-blocking, errors never break booking)
     try {
       const userDoc = await User.findById(req.user._id).select('name email');
       await notifyNewBooking({
@@ -113,7 +94,6 @@ const createBooking = async (req, res) => {
   }
 };
 
-// GET /api/bookings/my  (protected - customer's own bookings)
 const getMyBookings = async (req, res) => {
   try {
     const bookings = await Booking.find({ user: req.user._id })
@@ -127,48 +107,98 @@ const getMyBookings = async (req, res) => {
   }
 };
 
-// GET /api/bookings  (admin only - all bookings)
 const getAllBookings = async (req, res) => {
   try {
     const bookings = await Booking.find()
       .populate('user', 'name email')
       .populate('event')
       .sort({ createdAt: -1 });
-
     res.json(bookings);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 };
 
-// PUT /api/bookings/:id/cancel
+const getBookingById = async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id)
+      .populate({
+        path: 'event',
+        populate: [{ path: 'artist' }, { path: 'category' }],
+      })
+      .populate('items.ticket');
+
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+
+    const isOwner = booking.user.toString() === req.user._id.toString();
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    res.json({ booking });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+const verifyBookingPublic = async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id).populate({
+      path: 'event',
+      populate: [{ path: 'artist' }],
+    });
+
+    if (!booking) {
+      return res.json({ valid: false, status: 'not_found' });
+    }
+
+    const valid = booking.status === 'confirmed';
+
+    res.json({
+      valid,
+      status: booking.status,
+      bookingId: booking._id,
+      event: booking.event
+        ? {
+            title: booking.event.title,
+            artist: booking.event.artist?.name || '',
+            date: booking.event.date,
+            venue: {
+              name: booking.event.venue?.name || '',
+              city: booking.event.venue?.city || '',
+            },
+          }
+        : null,
+    });
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.json({ valid: false, status: 'not_found' });
+    }
+    res.status(500).json({ message: err.message });
+  }
+};
+
 const cancelBooking = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id)
       .populate('event')
       .populate('user', 'name email');
 
-    if (!booking) {
-      return res.status(404).json({ message: 'Booking not found' });
-    }
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
 
     const isOwner = booking.user?._id?.toString() === req.user._id.toString();
     const isAdmin = req.user.role === 'admin';
 
-    if (!isOwner && !isAdmin) {
-      return res.status(403).json({ message: 'Not authorized' });
-    }
+    if (!isOwner && !isAdmin) return res.status(403).json({ message: 'Not authorized' });
 
     if (booking.status !== 'pending') {
-      return res
-        .status(400)
-        .json({ message: 'Only pending bookings can be cancelled' });
+      return res.status(400).json({ message: 'Only pending bookings can be cancelled' });
     }
 
     booking.status = 'cancelled';
     await booking.save();
 
-    // 🔔 Notify Telegram about cancellation (non-blocking)
     try {
       const text = [
         '❌ <b>BOOKING CANCELLED</b>',
@@ -178,11 +208,8 @@ const cancelBooking = async (req, res) => {
           booking.user?.email || 'N/A'
         )})`,
         `<b>Event:</b> ${escapeHtml(booking.event?.title || 'N/A')}`,
-        `<b>Total:</b> $${Number(
-          booking.totalAmount || 0
-        ).toLocaleString()} USD`,
+        `<b>Total:</b> $${Number(booking.totalAmount || 0).toLocaleString()} USD`,
       ].join('\n');
-
       await sendTelegramMessage(text);
     } catch (tgErr) {
       console.log('[Telegram cancel notify error]', tgErr.message);
@@ -194,9 +221,52 @@ const cancelBooking = async (req, res) => {
   }
 };
 
+const requestRefund = async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+
+    if (booking.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    if (booking.status !== 'confirmed') {
+      return res.status(400).json({
+        message: 'Only confirmed bookings can request a refund',
+      });
+    }
+
+    if (['requested', 'approved'].includes(booking.refundStatus || '')) {
+      return res.status(400).json({ message: 'A refund request is already in progress' });
+    }
+
+    booking.refundStatus = 'requested';
+    booking.refundReason = String(req.body.reason || '').slice(0, 500);
+    booking.refundRequestedAt = new Date();
+    await booking.save();
+
+    try {
+      await AdminLog.create({
+        adminName: req.user.name || 'Customer',
+        action: 'REFUND_REQUEST',
+        details: `${booking._id} — ${booking.refundReason}`,
+      });
+    } catch {
+      // ignore log errors
+    }
+
+    res.json({ message: 'Refund request submitted', booking });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 module.exports = {
   createBooking,
   getMyBookings,
   getAllBookings,
+  getBookingById,
+  verifyBookingPublic,
   cancelBooking,
+  requestRefund,
 };

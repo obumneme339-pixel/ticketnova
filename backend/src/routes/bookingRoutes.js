@@ -5,21 +5,20 @@ const {
   createBooking,
   getMyBookings,
   getAllBookings,
+  getBookingById,
+  verifyBookingPublic,
   cancelBooking,
+  requestRefund,
 } = require('../controllers/bookingController');
 
 const { protect, adminOnly } = require('../middleware/auth');
 
-// Customer creates a pending booking
+router.get('/verify/:id', verifyBookingPublic);
 router.post('/', protect, createBooking);
-
-// Customer views their own bookings
 router.get('/my', protect, getMyBookings);
-
-// Admin views all bookings
 router.get('/', protect, adminOnly, getAllBookings);
-
-// Customer or admin cancels a pending booking
+router.get('/:id', protect, getBookingById);
 router.put('/:id/cancel', protect, cancelBooking);
+router.post('/:id/refund-request', protect, requestRefund);
 
 module.exports = router;

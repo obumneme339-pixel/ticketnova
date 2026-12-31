@@ -43,6 +43,8 @@ export default function AdminDashboard() {
     supportTelegram: '',
     terms: '',
     faq: [],
+    emailSubject: '',
+    emailBody: '',
   });
   const [activityLogs, setActivityLogs] = useState([]);
 
@@ -118,7 +120,10 @@ export default function AdminDashboard() {
     }
   };
 
-  const loadCustomers = async (search = customerSearch, status = customerStatusFilter) => {
+  const loadCustomers = async (
+    search = customerSearch,
+    status = customerStatusFilter
+  ) => {
     setTabLoading(true);
     try {
       const params = {};
@@ -133,7 +138,10 @@ export default function AdminDashboard() {
     }
   };
 
-  const loadBookings = async (search = bookingSearch, status = bookingStatusFilter) => {
+  const loadBookings = async (
+    search = bookingSearch,
+    status = bookingStatusFilter
+  ) => {
     setTabLoading(true);
     try {
       const params = {};
@@ -188,6 +196,7 @@ export default function AdminDashboard() {
         newPassword: '',
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   useEffect(() => {
@@ -211,6 +220,11 @@ export default function AdminDashboard() {
       </div>
     );
   }
+
+  const isSuperAdmin =
+    !!user &&
+    user.role === 'admin' &&
+    (!user.adminLevel || user.adminLevel === 'super');
 
   // ================= HANDLERS =================
   const handleAddArtist = async (e) => {
@@ -418,8 +432,12 @@ export default function AdminDashboard() {
     setErr('');
     setMsg('');
     try {
-      await api.put(`/admin/bookings/${id}/confirm`);
-      setMsg('Booking confirmed and payment verified!');
+      const res = await api.put(`/admin/bookings/${id}/confirm`);
+      setMsg(
+        res.data?.emailSent
+          ? 'Booking confirmed. Confirmation email sent.'
+          : 'Booking confirmed and payment verified!'
+      );
       loadBookings();
       loadOverview();
     } catch (error) {
@@ -428,7 +446,10 @@ export default function AdminDashboard() {
   };
 
   const handleBookingStatusChange = async (id, status) => {
-    if (!window.confirm(`Change booking status to ${status.toUpperCase()}?`)) return;
+    if (
+      !window.confirm(`Change booking status to ${status.toUpperCase()}?`)
+    )
+      return;
     try {
       await api.put(`/admin/bookings/${id}/status`, { status });
       setMsg(`Booking marked as ${status}`);
@@ -436,6 +457,57 @@ export default function AdminDashboard() {
       loadOverview();
     } catch (error) {
       setErr(error.response?.data?.message || 'Could not update booking');
+    }
+  };
+
+  const handleApproveRefund = async (id) => {
+    if (
+      !window.confirm(
+        'Approve this refund? Tickets will be released back to inventory.'
+      )
+    )
+      return;
+    setErr('');
+    setMsg('');
+    try {
+      await api.put(`/admin/bookings/${id}/refund/approve`);
+      setMsg('Refund approved');
+      loadBookings();
+      loadOverview();
+    } catch (error) {
+      setErr(error.response?.data?.message || 'Could not approve refund');
+    }
+  };
+
+  const handleRejectRefund = async (id) => {
+    const note = window.prompt(
+      'Reason for rejecting this refund request (optional):'
+    );
+    if (note === null) return;
+    setErr('');
+    setMsg('');
+    try {
+      await api.put(`/admin/bookings/${id}/refund/reject`, { note });
+      setMsg('Refund request rejected');
+      loadBookings();
+    } catch (error) {
+      setErr(error.response?.data?.message || 'Could not reject refund');
+    }
+  };
+
+  const handleSendEmail = async (id) => {
+    setErr('');
+    setMsg('');
+    try {
+      const res = await api.post(
+        `/admin/bookings/${id}/send-confirmation-email`
+      );
+      setMsg(res.data?.message || 'Confirmation email sent');
+    } catch (error) {
+      setErr(
+        error.response?.data?.message ||
+          'Could not send confirmation email'
+      );
     }
   };
 
@@ -462,6 +534,15 @@ export default function AdminDashboard() {
       loadAll();
     } catch (error) {
       setErr(error.response?.data?.message || 'Could not update role');
+    }
+  };
+
+  const handleAdminLevelChange = async (id, adminLevel) => {
+    try {
+      await api.put(`/admin/users/${id}/admin-level`, { adminLevel });
+      loadAll();
+    } catch (error) {
+      setErr(error.response?.data?.message || 'Could not update admin level');
     }
   };
 
@@ -563,9 +644,7 @@ export default function AdminDashboard() {
     const next =
       customer.accountStatus === 'suspended' ? 'active' : 'suspended';
     if (
-      !window.confirm(
-        `Set ${customer.email} status to ${next.toUpperCase()}?`
-      )
+      !window.confirm(`Set ${customer.email} status to ${next.toUpperCase()}?`)
     )
       return;
     try {
@@ -616,7 +695,6 @@ export default function AdminDashboard() {
     try {
       const res = await api.put('/admin/profile', profileForm);
       setMsg('Profile updated successfully');
-      // Update local storage user name/email
       const stored = JSON.parse(localStorage.getItem('tn_user') || '{}');
       localStorage.setItem(
         'tn_user',
@@ -663,7 +741,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-layout">
-      {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div
           className="admin-mobile-overlay"
@@ -671,7 +748,6 @@ export default function AdminDashboard() {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`admin-sidebar ${
           sidebarCollapsed ? 'collapsed' : ''
@@ -708,9 +784,7 @@ export default function AdminDashboard() {
         </nav>
       </aside>
 
-      {/* Main area */}
       <div className="admin-main">
-        {/* Topbar */}
         <header className="admin-topbar">
           <button
             type="button"
@@ -784,7 +858,6 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        {/* Content */}
         <main className="admin-content">
           {err && <div className="checkout-error-box">{err}</div>}
           {msg && <div className="admin-success-box">{msg}</div>}
@@ -851,7 +924,7 @@ export default function AdminDashboard() {
 
               <div className="admin-overview-grid">
                 <div className="admin-panel">
-                  <h3>Revenue & Booking Trends</h3>
+                  <h3>Revenue &amp; Booking Trends</h3>
                   <TrendChart data={overview?.trend || []} />
                 </div>
 
@@ -895,7 +968,7 @@ export default function AdminDashboard() {
                           <td>${Number(b.totalAmount || 0).toLocaleString()}</td>
                           <td>
                             <span className={`status-badge status-${b.status}`}>
-                              {b.status?.toUpperCase()}
+                              {String(b.status || '').toUpperCase()}
                             </span>
                           </td>
                         </tr>
@@ -933,7 +1006,7 @@ export default function AdminDashboard() {
           {tab === 'bookings' && (
             <div>
               <div className="admin-page-head">
-                <h1>Bookings & Orders</h1>
+                <h1>Bookings &amp; Orders</h1>
                 <button className="btn" onClick={handleExportBookings}>
                   Export CSV
                 </button>
@@ -953,6 +1026,7 @@ export default function AdminDashboard() {
                   <option value="pending">Pending</option>
                   <option value="confirmed">Confirmed</option>
                   <option value="cancelled">Cancelled</option>
+                  <option value="refunded">Refunded</option>
                 </select>
                 <button
                   className="btn"
@@ -974,6 +1048,7 @@ export default function AdminDashboard() {
                       <th>Event</th>
                       <th>Total</th>
                       <th>Status</th>
+                      <th>Refund</th>
                       <th>Verified</th>
                       <th>Actions</th>
                     </tr>
@@ -981,7 +1056,7 @@ export default function AdminDashboard() {
                   <tbody>
                     {bookings.length === 0 ? (
                       <tr>
-                        <td colSpan="7">No bookings found.</td>
+                        <td colSpan="8">No bookings found.</td>
                       </tr>
                     ) : (
                       bookings.map((b) => (
@@ -998,8 +1073,25 @@ export default function AdminDashboard() {
                           <td>${Number(b.totalAmount || 0).toLocaleString()}</td>
                           <td>
                             <span className={`status-badge status-${b.status}`}>
-                              {b.status?.toUpperCase()}
+                              {String(b.status || '').toUpperCase()}
                             </span>
+                          </td>
+                          <td>
+                            {b.refundStatus && b.refundStatus !== 'none' ? (
+                              <span
+                                className={`status-badge ${
+                                  b.refundStatus === 'approved'
+                                    ? 'status-refunded'
+                                    : b.refundStatus === 'rejected'
+                                    ? 'status-cancelled'
+                                    : 'status-pending'
+                                }`}
+                              >
+                                {String(b.refundStatus).toUpperCase()}
+                              </span>
+                            ) : (
+                              '—'
+                            )}
                           </td>
                           <td>{b.paymentVerified ? 'Yes' : 'No'}</td>
                           <td className="admin-actions-cell">
@@ -1009,6 +1101,7 @@ export default function AdminDashboard() {
                             >
                               View
                             </button>
+
                             {b.status === 'pending' && (
                               <button
                                 className="btn"
@@ -1017,16 +1110,49 @@ export default function AdminDashboard() {
                                 Confirm
                               </button>
                             )}
-                            {b.status !== 'cancelled' && (
+
+                            {b.status === 'confirmed' && (
                               <button
-                                className="btn-danger"
-                                onClick={() =>
-                                  handleBookingStatusChange(b._id, 'cancelled')
-                                }
+                                className="btn-outline"
+                                onClick={() => handleSendEmail(b._id)}
                               >
-                                Cancel
+                                Send Email
                               </button>
                             )}
+
+                            {b.status === 'confirmed' &&
+                              isSuperAdmin &&
+                              b.refundStatus === 'requested' && (
+                                <>
+                                  <button
+                                    className="btn"
+                                    onClick={() => handleApproveRefund(b._id)}
+                                  >
+                                    Approve Refund
+                                  </button>
+                                  <button
+                                    className="btn-danger"
+                                    onClick={() => handleRejectRefund(b._id)}
+                                  >
+                                    Reject Refund
+                                  </button>
+                                </>
+                              )}
+
+                            {b.status !== 'cancelled' &&
+                              b.status !== 'refunded' && (
+                                <button
+                                  className="btn-danger"
+                                  onClick={() =>
+                                    handleBookingStatusChange(
+                                      b._id,
+                                      'cancelled'
+                                    )
+                                  }
+                                >
+                                  Cancel
+                                </button>
+                              )}
                           </td>
                         </tr>
                       ))
@@ -1072,9 +1198,33 @@ export default function AdminDashboard() {
                       <div>
                         <span className="info-label">TOTAL</span>
                         <strong>
-                          ${Number(selectedBooking.totalAmount || 0).toLocaleString()}
+                          $
+                          {Number(
+                            selectedBooking.totalAmount || 0
+                          ).toLocaleString()}
                         </strong>
                       </div>
+                      {selectedBooking.refundStatus &&
+                        selectedBooking.refundStatus !== 'none' && (
+                          <>
+                            <div>
+                              <span className="info-label">REFUND STATUS</span>
+                              <strong>{selectedBooking.refundStatus}</strong>
+                            </div>
+                            <div>
+                              <span className="info-label">REFUND REASON</span>
+                              <strong>
+                                {selectedBooking.refundReason || '—'}
+                              </strong>
+                            </div>
+                            {selectedBooking.refundNote && (
+                              <div>
+                                <span className="info-label">ADMIN NOTE</span>
+                                <strong>{selectedBooking.refundNote}</strong>
+                              </div>
+                            )}
+                          </>
+                        )}
                     </div>
                     <div>
                       <span className="info-label">ITEMS</span>
@@ -1168,26 +1318,31 @@ export default function AdminDashboard() {
                             >
                               View
                             </button>
-                            <button
-                              className="btn"
-                              onClick={() => handleOpenEditCustomer(c)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              className="btn-outline"
-                              onClick={() => handleToggleCustomerStatus(c)}
-                            >
-                              {c.accountStatus === 'suspended'
-                                ? 'Activate'
-                                : 'Suspend'}
-                            </button>
-                            <button
-                              className="btn-danger"
-                              onClick={() => setDeleteCustomerTarget(c)}
-                            >
-                              Delete
-                            </button>
+
+                            {isSuperAdmin && (
+                              <>
+                                <button
+                                  className="btn"
+                                  onClick={() => handleOpenEditCustomer(c)}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  className="btn-outline"
+                                  onClick={() => handleToggleCustomerStatus(c)}
+                                >
+                                  {c.accountStatus === 'suspended'
+                                    ? 'Activate'
+                                    : 'Suspend'}
+                                </button>
+                                <button
+                                  className="btn-danger"
+                                  onClick={() => setDeleteCustomerTarget(c)}
+                                >
+                                  Delete
+                                </button>
+                              </>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -1355,8 +1510,9 @@ export default function AdminDashboard() {
                   >
                     <h2>Delete Customer?</h2>
                     <p style={{ fontSize: '14px', color: '#cbd5e1' }}>
-                      Permanently delete <strong>{deleteCustomerTarget.name}</strong>{' '}
-                      ({deleteCustomerTarget.email}) and all their bookings/orders?
+                      Permanently delete{' '}
+                      <strong>{deleteCustomerTarget.name}</strong> (
+                      {deleteCustomerTarget.email}) and all their bookings/orders?
                     </p>
                     <div style={{ display: 'flex', gap: '10px' }}>
                       <button
@@ -1469,13 +1625,16 @@ export default function AdminDashboard() {
                       type="checkbox"
                       checked={eventForm.featured}
                       onChange={(e) =>
-                        setEventForm({ ...eventForm, featured: e.target.checked })
+                        setEventForm({
+                          ...eventForm,
+                          featured: e.target.checked,
+                        })
                       }
                     />
                     Featured on Home
                   </label>
 
-                  <h4>Ticket Prices & Quantities</h4>
+                  <h4>Ticket Prices &amp; Quantities</h4>
                   {['standard', 'premium', 'vip', 'meet_greet'].map((tier) => (
                     <div key={tier} className="admin-ticket-row">
                       <span style={{ width: '90px' }}>{tier}</span>
@@ -1592,7 +1751,10 @@ export default function AdminDashboard() {
                       type="checkbox"
                       checked={editForm.featured}
                       onChange={(e) =>
-                        setEditForm({ ...editForm, featured: e.target.checked })
+                        setEditForm({
+                          ...editForm,
+                          featured: e.target.checked,
+                        })
                       }
                     />
                     Featured on Home
@@ -1780,7 +1942,11 @@ export default function AdminDashboard() {
                     setCategoryForm({ name: e.target.value })
                   }
                 />
-                <button className="btn" type="submit">
+                <button
+                  className="btn"
+                  type="submit"
+                  disabled={!isSuperAdmin}
+                >
                   Add Category
                 </button>
               </form>
@@ -1798,12 +1964,14 @@ export default function AdminDashboard() {
                       <td>{c.name}</td>
                       <td>{c.slug}</td>
                       <td>
-                        <button
-                          className="btn-danger"
-                          onClick={() => handleDeleteCategory(c._id)}
-                        >
-                          Delete
-                        </button>
+                        {isSuperAdmin && (
+                          <button
+                            className="btn-danger"
+                            onClick={() => handleDeleteCategory(c._id)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1931,7 +2099,7 @@ export default function AdminDashboard() {
           {tab === 'users' && (
             <div>
               <div className="admin-page-head">
-                <h1>All Users & Roles</h1>
+                <h1>All Users &amp; Roles</h1>
               </div>
               <table className="admin-table">
                 <thead>
@@ -1949,6 +2117,7 @@ export default function AdminDashboard() {
                       <td>
                         <select
                           value={u.role}
+                          disabled={!isSuperAdmin}
                           onChange={(e) =>
                             handleRoleChange(u._id, e.target.value)
                           }
@@ -1957,6 +2126,20 @@ export default function AdminDashboard() {
                           <option value="seller">seller</option>
                           <option value="admin">admin</option>
                         </select>
+
+                        {u.role === 'admin' && (
+                          <select
+                            value={u.adminLevel || 'super'}
+                            disabled={!isSuperAdmin}
+                            onChange={(e) =>
+                              handleAdminLevelChange(u._id, e.target.value)
+                            }
+                            style={{ marginTop: '6px' }}
+                          >
+                            <option value="super">Super Admin</option>
+                            <option value="support">Support Staff</option>
+                          </select>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1989,7 +2172,7 @@ export default function AdminDashboard() {
                       </td>
                       <td>{s.approved ? 'Yes' : 'No'}</td>
                       <td>
-                        {!s.approved && (
+                        {!s.approved && isSuperAdmin && (
                           <button
                             className="btn"
                             onClick={() => handleApproveSeller(s._id)}
@@ -2009,7 +2192,7 @@ export default function AdminDashboard() {
           {tab === 'content' && (
             <div>
               <div className="admin-page-head">
-                <h1>Content & Support Settings</h1>
+                <h1>Content &amp; Support Settings</h1>
               </div>
               <form className="admin-form-box" onSubmit={handleSaveSettings}>
                 <label className="info-label">HOME ANNOUNCEMENT</label>
@@ -2034,11 +2217,14 @@ export default function AdminDashboard() {
                 <input
                   value={settings.supportTelegram || ''}
                   onChange={(e) =>
-                    setSettings({ ...settings, supportTelegram: e.target.value })
+                    setSettings({
+                      ...settings,
+                      supportTelegram: e.target.value,
+                    })
                   }
                 />
 
-                <label className="info-label">TERMS & CONDITIONS</label>
+                <label className="info-label">TERMS &amp; CONDITIONS</label>
                 <textarea
                   rows={4}
                   value={settings.terms || ''}
@@ -2048,7 +2234,7 @@ export default function AdminDashboard() {
                 />
 
                 <label className="info-label">
-                  FAQ (JSON array: [&#123;"question":"...","answer":"..."&#125;])
+                  FAQ (JSON array: [{'{'}&quot;question&quot;:&quot;...&quot;,&quot;answer&quot;:&quot;...&quot;{'}'}])
                 </label>
                 <textarea
                   rows={4}
@@ -2063,7 +2249,45 @@ export default function AdminDashboard() {
                   }}
                 />
 
-                <button className="btn" type="submit">
+                <label className="info-label">
+                  EMAIL CONFIRMATION SUBJECT
+                </label>
+                <input
+                  value={settings.emailSubject || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      emailSubject: e.target.value,
+                    })
+                  }
+                  placeholder="Your TicketNova Booking Confirmation"
+                />
+
+                <label className="info-label">
+                  EMAIL CONFIRMATION BODY (placeholders: {'{{name}}'},{' '}
+                  {'{{bookingId}}'}, {'{{event}}'}, {'{{date}}'},{' '}
+                  {'{{venue}}'}, {'{{items}}'}, {'{{total}}'}, {'{{status}}'},{' '}
+                  {'{{ticketUrl}}'})
+                </label>
+                <textarea
+                  rows={8}
+                  value={settings.emailBody || ''}
+                  onChange={(e) =>
+                    setSettings({ ...settings, emailBody: e.target.value })
+                  }
+                />
+
+                {!isSuperAdmin && (
+                  <p className="muted-text">
+                    Only a Super Admin can update these settings.
+                  </p>
+                )}
+
+                <button
+                  className="btn"
+                  type="submit"
+                  disabled={!isSuperAdmin}
+                >
                   Save Settings
                 </button>
               </form>
@@ -2074,7 +2298,7 @@ export default function AdminDashboard() {
           {tab === 'activity' && (
             <div>
               <div className="admin-page-head">
-                <h1>Administrative Activity Log</h1>
+                <h1>Administrative Activity &amp; Login Log</h1>
               </div>
               <table className="admin-table">
                 <thead>
@@ -2109,7 +2333,7 @@ export default function AdminDashboard() {
           {tab === 'profile' && (
             <div>
               <div className="admin-page-head">
-                <h1>Administrator Profile & Security</h1>
+                <h1>Administrator Profile &amp; Security</h1>
               </div>
               <form className="admin-form-box" onSubmit={handleSaveProfile}>
                 <label className="info-label">NAME</label>

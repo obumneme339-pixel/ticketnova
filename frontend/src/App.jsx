@@ -12,8 +12,6 @@ import MyBookings from './pages/MyBookings';
 import CustomerDashboard from './pages/CustomerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import SellerDashboard from './pages/SellerDashboard';
-
-// Phase 1 trust pages
 import About from './pages/About';
 import Contact from './pages/Contact';
 import FAQ from './pages/FAQ';
@@ -21,6 +19,8 @@ import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
 import RefundPolicy from './pages/RefundPolicy';
 import DeliveryInfo from './pages/DeliveryInfo';
+import TicketView from './pages/TicketView';
+import VerifyTicket from './pages/VerifyTicket';
 
 export default function App() {
   return (
@@ -35,10 +35,11 @@ export default function App() {
           <Route path="/artists/:slug" element={<ArtistDetail />} />
           <Route path="/checkout/:ticketId" element={<Checkout />} />
           <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/ticket/:id" element={<TicketView />} />
+          <Route path="/verify/:id" element={<VerifyTicket />} />
           <Route path="/dashboard" element={<CustomerDashboard />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/seller" element={<SellerDashboard />} />
-
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/faq" element={<FAQ />} />

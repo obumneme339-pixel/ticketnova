@@ -4249,3 +4249,60 @@ div[class*="tawk-min-container"],
     width: 100%;
   }
 }
+
+/* ================= PHASE 2 (ADMIN) ================= */
+.status-refunded {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+.ticket-view-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 22px;
+  display: grid;
+  grid-template-columns: 1fr 240px;
+  gap: 20px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+
+.ticket-view-section {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ticket-qr-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.ticket-qr-img {
+  width: 200px;
+  height: 200px;
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.ticket-qr-placeholder {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 20px;
+}
+
+@media (max-width: 700px) {
+  .ticket-view-card {
+    grid-template-columns: 1fr;
+  }
+}
