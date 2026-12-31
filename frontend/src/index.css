@@ -4306,3 +4306,124 @@ div[class*="tawk-min-container"],
     grid-template-columns: 1fr;
   }
 }
+
+/* ================= ADMIN MOBILE FIXES ================= */
+.admin-layout {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.admin-main {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.admin-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Scrollable table wrapper - whole page no longer scrolls sideways */
+.admin-table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-table thead,
+.admin-table tbody {
+  display: table;
+  width: 100%;
+  min-width: 720px;
+}
+
+.admin-table th,
+.admin-table td {
+  white-space: nowrap;
+}
+
+/* Action buttons compact on mobile */
+.admin-actions-cell {
+  display: flex;
+  gap: 5px;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.admin-actions-cell .btn,
+.admin-actions-cell .btn-outline,
+.admin-actions-cell .btn-danger {
+  padding: 6px 10px;
+  font-size: 11.5px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+/* Mobile topbar cleanup */
+@media (max-width: 768px) {
+  .admin-topbar {
+    gap: 8px;
+    padding: 10px 12px;
+    flex-wrap: wrap;
+  }
+
+  .admin-topbar-search {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .admin-topbar-right {
+    margin-left: 0;
+  }
+
+  .admin-profile-btn {
+    padding: 4px 8px 4px 4px;
+    gap: 5px;
+  }
+
+  .admin-avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+
+  .admin-content {
+    padding: 14px 12px 80px;
+  }
+
+  .admin-page-head {
+    gap: 8px;
+  }
+
+  .admin-page-head h1 {
+    font-size: 20px;
+  }
+
+  .admin-page-head .btn {
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+
+  .admin-search-row {
+    gap: 8px;
+  }
+
+  .admin-search-row input,
+  .admin-search-row select {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .admin-search-row .btn {
+    flex: 1 1 100%;
+  }
+
+  /* Sidebar mobile width and safe area */
+  .admin-sidebar.mobile-open {
+    width: 260px !important;
+  }
+}

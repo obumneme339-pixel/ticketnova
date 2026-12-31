@@ -504,10 +504,11 @@ export default function AdminDashboard() {
       );
       setMsg(res.data?.message || 'Confirmation email sent');
     } catch (error) {
-      setErr(
+      const reason =
         error.response?.data?.message ||
-          'Could not send confirmation email'
-      );
+        error.message ||
+        'Could not send confirmation email';
+      setErr(reason);
     }
   };
 
@@ -754,9 +755,13 @@ export default function AdminDashboard() {
         } ${mobileMenuOpen ? 'mobile-open' : ''}`}
       >
         <div className="admin-sidebar-head">
-          <span className="admin-brand">
+          <a
+            href="/"
+            className="admin-brand"
+            title="Back to TicketNova website"
+          >
             TICKET<span>NOVA</span>
-          </span>
+          </a>
           <button
             type="button"
             className="admin-collapse-btn"
@@ -2234,7 +2239,7 @@ export default function AdminDashboard() {
                 />
 
                 <label className="info-label">
-                  FAQ (JSON array: [{'{'}&quot;question&quot;:&quot;...&quot;,&quot;answer&quot;:&quot;...&quot;{'}'}])
+                  FAQ (JSON array of {'{'}question, answer{'}'} objects)
                 </label>
                 <textarea
                   rows={4}

@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
@@ -23,10 +23,15 @@ import TicketView from './pages/TicketView';
 import VerifyTicket from './pages/VerifyTicket';
 
 export default function App() {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   return (
     <div className="app-shell">
       <ScrollToTop />
-      <Navbar />
+
+      {!isAdminRoute && <Navbar />}
+
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Home />} />
@@ -49,8 +54,9 @@ export default function App() {
           <Route path="/delivery-info" element={<DeliveryInfo />} />
         </Routes>
       </main>
-      <Footer />
-      <SupportWidgets />
+
+      {!isAdminRoute && <Footer />}
+      {!isAdminRoute && <SupportWidgets />}
     </div>
   );
 }
