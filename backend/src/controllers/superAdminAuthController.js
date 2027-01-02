@@ -49,7 +49,7 @@ function hashToken(raw) {
 }
 
 function generateRecoveryCode() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = crypto.randomBytes(12);
   let out = '';
   for (let i = 0; i < 12; i++) {
@@ -93,7 +93,6 @@ const superAdminLogin = async (req, res) => {
 
     const normalizedEmail = String(email).toLowerCase().trim();
 
-    // Only emails explicitly authorized in SUPER_ADMIN_EMAILS can attempt this login
     if (!isAuthorizedSuperAdminEmail(normalizedEmail)) {
       return res
         .status(401)
@@ -119,7 +118,6 @@ const superAdminLogin = async (req, res) => {
         .json({ message: 'This account has been suspended.' });
     }
 
-    // If account was accidentally changed to Support Staff, guide to recovery
     if (user.role !== 'admin' || user.adminLevel !== 'super') {
       await logRecovery(
         req,
@@ -181,12 +179,26 @@ const superAdminForgotPassword = async (req, res) => {
     }
 
     const normalizedEmail = String(email).toLowerCase().trim();
+    console.log(
+      '[SuperAdminForgot] Request for:',
+      normalizedEmail,
+      '| Authorized list:',
+      getSuperAdminEmails()
+    );
+
     if (!isAuthorizedSuperAdminEmail(normalizedEmail)) {
+      console.log('[SuperAdminForgot] BLOCKED: email not in SUPER_ADMIN_EMAILS');
       return res.json(genericResponse);
     }
 
     const user = await User.findOne({ email: normalizedEmail });
-    if (!user) return res.json(genericResponse);
+    if (!user) {
+      console.log(
+        '[SuperAdminForgot] BLOCKED: no MongoDB user with email',
+        normalizedEmail
+      );
+      return res.json(genericResponse);
+    }
 
     const rawToken = generateRawToken();
     user.resetPasswordTokenHash = hashToken(rawToken);
@@ -194,16 +206,21 @@ const superAdminForgotPassword = async (req, res) => {
       Date.now() + RESET_EXPIRES_MINUTES * 60 * 1000
     );
     await user.save();
+    console.log(
+      '[SuperAdminForgot] Authorized user found & token saved:',
+      user.email
+    );
 
     const resetUrl = `${CLIENT_URL}/super-admin/reset-password?token=${rawToken}`;
     try {
-      await sendPasswordResetEmail({
+      const result = await sendPasswordResetEmail({
         user,
         resetUrl,
         expiresMinutes: RESET_EXPIRES_MINUTES,
       });
-    } catch {
-      // swallow email errors so we don't leak account existence
+      console.log('[SuperAdminForgot] Email result:', JSON.stringify(result));
+    } catch (err) {
+      console.error('[SuperAdminForgot] Email exception:', err.message);
     }
 
     await logRecovery(
@@ -386,9 +403,7 @@ const superAdminGenerateRecoveryCodes = async (req, res) => {
     for (let i = 0; i < RECOVERY_CODE_COUNT; i++) {
       const code = generateRecoveryCode();
       plainCodes.push(code);
-      // eslint-disable-next-line no-await-in-loop
       const salt = await bcrypt.genSalt(10);
-      // eslint-disable-next-line no-await-in-loop
       const hash = await bcrypt.hash(normalizeCode(code), salt);
       hashedCodes.push({
         codeHash: hash,
@@ -457,7 +472,6 @@ const superAdminUseRecoveryCode = async (req, res) => {
     const codes = user.recoveryCodes || [];
     for (let i = 0; i < codes.length; i++) {
       if (codes[i].used) continue;
-      // eslint-disable-next-line no-await-in-loop
       const ok = await bcrypt.compare(submitted, codes[i].codeHash);
       if (ok) {
         matchedIndex = i;

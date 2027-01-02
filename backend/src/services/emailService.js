@@ -116,7 +116,7 @@ async function sendBookingConfirmationEmail({ booking, event, user }) {
   return { sent: true };
 }
 
-// ============ NEW: System emails (Super Admin recovery / reset) ============
+// ============ System emails (Super Admin recovery / reset) ============
 
 async function getSupportEmailFallback() {
   try {
@@ -127,29 +127,33 @@ async function getSupportEmailFallback() {
   }
 }
 
-/**
- * Generic system email sender that reuses the existing SMTP config.
- */
 async function sendSystemEmail({ to, subject, text }) {
   const transporter = getTransporter();
   if (!transporter) {
+    console.error(
+      '[Email] SMTP is NOT configured — missing SMTP_HOST/SMTP_USER/SMTP_PASS'
+    );
     return {
       sent: false,
       reason: 'Email service is not configured (SMTP settings missing)',
     };
   }
   if (!to) {
+    console.error('[Email] No recipient email provided');
     return { sent: false, reason: 'No recipient email provided' };
   }
 
   const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
-  await transporter.sendMail({ from, to, subject, text });
-  return { sent: true };
+  try {
+    await transporter.sendMail({ from, to, subject, text });
+    console.log('[Email] Sent successfully to', to, '| subject:', subject);
+    return { sent: true };
+  } catch (err) {
+    console.error('[Email] sendMail FAILED:', err.message);
+    return { sent: false, reason: err.message };
+  }
 }
 
-/**
- * Super Admin password reset email.
- */
 async function sendPasswordResetEmail({ user, resetUrl, expiresMinutes }) {
   const supportEmail = await getSupportEmailFallback();
   const minutes = Number(expiresMinutes || 30);
@@ -170,10 +174,6 @@ If you have concerns, contact ${supportEmail}.
   return sendSystemEmail({ to: user?.email, subject, text });
 }
 
-/**
- * Emergency Super Admin restoration email (support -> super).
- * Only sent to emails listed in SUPER_ADMIN_EMAILS.
- */
 async function sendEmergencyRecoveryEmail({ user, recoveryUrl, expiresMinutes }) {
   const supportEmail = await getSupportEmailFallback();
   const minutes = Number(expiresMinutes || 30);
@@ -194,9 +194,6 @@ If you did not request this, ignore this email and contact ${supportEmail} immed
   return sendSystemEmail({ to: user?.email, subject, text });
 }
 
-/**
- * Notify the Super Admin that recovery codes were regenerated (no codes in the email).
- */
 async function sendRecoveryCodesNoticeEmail({ user, count }) {
   const supportEmail = await getSupportEmailFallback();
   const subject = 'TicketNova Super Admin — Recovery Codes Regenerated';
