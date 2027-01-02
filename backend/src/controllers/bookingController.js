@@ -21,7 +21,31 @@ function generateTicketCode() {
   return 'TN-' + crypto.randomBytes(6).toString('hex').toUpperCase();
 }
 
-// Ensures issuedTickets exist for a confirmed booking (lazy backfill for old bookings)
+// Build a fallback event shape from booking.eventSnapshot
+function eventFromSnapshot(snap = {}) {
+  if (!snap || (!snap.artistName && !snap.eventTitle)) return null;
+  return {
+    title: snap.eventTitle || snap.artistName || 'Event',
+    date: snap.date || null,
+    venue: {
+      name: snap.venueName || '',
+      city: snap.venueCity || '',
+      address: snap.venueAddress || '',
+    },
+    artist: snap.artistName ? { name: snap.artistName } : null,
+    category: snap.categoryName ? { name: snap.categoryName } : null,
+    imageUrl: snap.imageUrl || '',
+  };
+}
+
+// Prefer live populated event; fall back to snapshot
+function resolveEvent(booking) {
+  if (booking.event && booking.event.title) {
+    return booking.event.toObject ? booking.event.toObject() : booking.event;
+  }
+  return eventFromSnapshot(booking.eventSnapshot || {});
+}
+
 async function ensureIssuedTickets(booking) {
   if (booking.status !== 'confirmed') return booking.issuedTickets || [];
   if (booking.issuedTickets && booking.issuedTickets.length > 0) {
@@ -59,7 +83,9 @@ const createBooking = async (req, res) => {
         .json({ message: 'Event and ticket items are required' });
     }
 
-    const event = await Event.findById(eventId).populate('artist');
+    const event = await Event.findById(eventId)
+      .populate('artist')
+      .populate('category');
     if (!event) return res.status(404).json({ message: 'Event not found' });
 
     let totalAmount = 0;
@@ -103,9 +129,22 @@ const createBooking = async (req, res) => {
       });
     }
 
+    // Snapshot event data at booking time — survives later event deletion
+    const eventSnapshot = {
+      artistName: event.artist?.name || event.title || '',
+      eventTitle: event.title || '',
+      date: event.date || null,
+      venueName: event.venue?.name || '',
+      venueCity: event.venue?.city || '',
+      venueAddress: event.venue?.address || '',
+      categoryName: event.category?.name || '',
+      imageUrl: event.imageUrl || '',
+    };
+
     const booking = await Booking.create({
       user: req.user._id,
       event: event._id,
+      eventSnapshot,
       contactEmail: contactEmail || req.user.email || '',
       items: bookingItems,
       totalAmount,
@@ -168,7 +207,7 @@ const getAllBookings = async (req, res) => {
   }
 };
 
-// ================= GET SINGLE BOOKING (customer & admin) =================
+// ================= GET SINGLE BOOKING =================
 const getBookingById = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id)
@@ -188,12 +227,17 @@ const getBookingById = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
-    // Lazy backfill: if confirmed but no issuedTickets yet, generate them
     if (booking.status === 'confirmed') {
       await ensureIssuedTickets(booking);
     }
 
-    res.json({ booking });
+    const out = booking.toObject();
+    // Replace null event with snapshot fallback
+    if (!out.event || !out.event.title) {
+      out.event = resolveEvent(booking);
+    }
+
+    res.json({ booking: out });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -207,8 +251,7 @@ const verifyBookingPublic = async (req, res) => {
       return res.json({ valid: false, status: 'invalid' });
     }
 
-    // Determine if token is a ticket code or booking ID
-    let booking;
+    let booking = null;
     let specificTicket = null;
 
     if (token.startsWith('TN-')) {
@@ -221,14 +264,12 @@ const verifyBookingPublic = async (req, res) => {
 
       if (booking) {
         specificTicket = booking.issuedTickets.find((t) => t.code === token);
-        // Ensure other issued tickets exist (for old bookings)
         if (booking.status === 'confirmed' && !booking.issuedTickets.length) {
           await ensureIssuedTickets(booking);
           specificTicket = booking.issuedTickets.find((t) => t.code === token);
         }
       }
     } else {
-      // Assume booking ID
       try {
         booking = await Booking.findById(token)
           .populate({
@@ -260,6 +301,9 @@ const verifyBookingPublic = async (req, res) => {
       statusMessage = 'refunded';
     }
 
+    // Prefer populated event; fall back to snapshot
+    const eventData = resolveEvent(booking);
+
     res.json({
       valid,
       status: statusMessage,
@@ -276,19 +320,7 @@ const verifyBookingPublic = async (req, res) => {
       customer: {
         name: booking.user?.name || 'Guest',
       },
-      event: booking.event
-        ? {
-            title: booking.event.title,
-            date: booking.event.date,
-            venue: booking.event.venue,
-            artist: booking.event.artist
-              ? { name: booking.event.artist.name }
-              : null,
-            category: booking.event.category
-              ? { name: booking.event.category.name }
-              : null,
-          }
-        : null,
+      event: eventData,
       totals: {
         totalAmount: booking.totalAmount,
         ticketCount: booking.items?.reduce(
@@ -305,7 +337,7 @@ const verifyBookingPublic = async (req, res) => {
   }
 };
 
-// ================= CHECK-IN (admin only) =================
+// ================= CHECK-IN =================
 const markTicketCheckedIn = async (req, res) => {
   try {
     const { code } = req.params;
@@ -344,7 +376,7 @@ const markTicketCheckedIn = async (req, res) => {
         details: `${code} — booking ${booking._id}`,
       });
     } catch {
-      // ignore log errors
+      // ignore
     }
 
     res.json({
@@ -403,7 +435,7 @@ const cancelBooking = async (req, res) => {
   }
 };
 
-// ================= REFUND REQUEST (customer) =================
+// ================= REFUND REQUEST =================
 const requestRefund = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -437,7 +469,7 @@ const requestRefund = async (req, res) => {
         details: `${booking._id} — ${booking.refundReason}`,
       });
     } catch {
-      // ignore log errors
+      // ignore
     }
 
     res.json({ message: 'Refund request submitted', booking });

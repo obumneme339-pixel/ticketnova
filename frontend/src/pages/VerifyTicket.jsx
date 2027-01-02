@@ -5,9 +5,13 @@ import Seo from '../components/Seo';
 import { useAuth } from '../context/AuthContext';
 
 function tierLabel(tier) {
-  return tier === 'meet_greet'
-    ? 'Meet & Greet'
-    : String(tier || '').charAt(0).toUpperCase() + String(tier || '').slice(1);
+  const map = {
+    standard: 'Standard',
+    premium: 'Premium',
+    vip: 'VIP',
+    meet_greet: 'Meet & Greet',
+  };
+  return map[tier] || String(tier || '').charAt(0).toUpperCase() + String(tier || '').slice(1);
 }
 
 const STATUS_LABEL = {
@@ -44,15 +48,16 @@ export default function VerifyTicket() {
 
   const isAdmin = user && user.role === 'admin';
   const canCheckIn =
-    isAdmin &&
-    data &&
-    data.valid &&
-    data.ticket &&
-    !data.ticket.checkedIn;
+    isAdmin && data && data.valid && data.ticket && !data.ticket.checkedIn;
 
   const handleCheckIn = async () => {
     if (!data?.ticket?.code) return;
-    if (!window.confirm('Mark this ticket as checked in? This cannot be undone.')) return;
+    if (
+      !window.confirm(
+        'Mark this ticket as checked in? This cannot be undone.'
+      )
+    )
+      return;
 
     setCheckInLoading(true);
     setCheckInErr('');
@@ -156,9 +161,7 @@ export default function VerifyTicket() {
         <div className="verify-card">
           <div className="verify-row">
             <span className="info-label">ARTIST</span>
-            <strong>
-              {data.event.artist?.name || data.event.title || '—'}
-            </strong>
+            <strong>{data.event.artist?.name || data.event.title || '—'}</strong>
           </div>
           <div className="verify-row">
             <span className="info-label">EVENT</span>

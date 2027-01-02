@@ -6,9 +6,13 @@ import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
 
 function tierLabel(tier) {
-  return tier === 'meet_greet'
-    ? 'Meet & Greet'
-    : String(tier || '').charAt(0).toUpperCase() + String(tier || '').slice(1);
+  const map = {
+    standard: 'Standard',
+    premium: 'Premium',
+    vip: 'VIP',
+    meet_greet: 'Meet & Greet',
+  };
+  return map[tier] || String(tier || '').charAt(0).toUpperCase() + String(tier || '').slice(1);
 }
 
 export default function TicketView() {
@@ -40,7 +44,6 @@ export default function TicketView() {
     };
   }, [id]);
 
-  // Generate QR for each issued ticket
   useEffect(() => {
     if (!booking) return;
     const tickets = booking.issuedTickets || [];
@@ -53,7 +56,7 @@ export default function TicketView() {
     Promise.all(
       codes.map((code) =>
         QRCode.toDataURL(verifyBase + code, {
-          width: 320,
+          width: 360,
           margin: 1,
           color: { dark: '#0b1430', light: '#ffffff' },
         })
@@ -69,9 +72,29 @@ export default function TicketView() {
       .catch(() => {});
   }, [booking]);
 
+  // Fall back to snapshot if event populate failed
+  const ev = useMemo(() => {
+    if (booking?.event && booking.event.title) return booking.event;
+    const snap = booking?.eventSnapshot || {};
+    if (snap.artistName || snap.eventTitle) {
+      return {
+        title: snap.eventTitle || snap.artistName,
+        date: snap.date,
+        venue: {
+          name: snap.venueName,
+          city: snap.venueCity,
+          address: snap.venueAddress,
+        },
+        artist: snap.artistName ? { name: snap.artistName } : null,
+        category: snap.categoryName ? { name: snap.categoryName } : null,
+      };
+    }
+    return {};
+  }, [booking]);
+
   const formattedDate = useMemo(() => {
-    if (!booking?.event?.date) return '';
-    return new Date(booking.event.date).toLocaleString('en-US', {
+    if (!ev.date) return '';
+    return new Date(ev.date).toLocaleString('en-US', {
       weekday: 'long',
       month: 'long',
       day: 'numeric',
@@ -79,23 +102,18 @@ export default function TicketView() {
       hour: 'numeric',
       minute: '2-digit',
     });
-  }, [booking]);
+  }, [ev.date]);
 
   const downloadPdf = async () => {
     if (!booking || booking.status !== 'confirmed') return;
     setDownloading(true);
     try {
-      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-      const pageW = doc.internal.pageSize.getWidth();
-      const pageH = doc.internal.pageSize.getHeight();
       const issued = booking.issuedTickets || [];
-
       if (issued.length === 0) {
         alert('No issued tickets found. Refresh and try again.');
         return;
       }
 
-      const ev = booking.event || {};
       const artistName = ev.artist?.name || ev.title || 'Live Event';
       const eventTitle = ev.title || artistName;
       const venueName = ev.venue?.name || '';
@@ -104,189 +122,259 @@ export default function TicketView() {
       const customerName = booking.user?.name || 'Guest';
       const bookingRef = String(booking._id);
 
+      const dateStr = ev.date
+        ? new Date(ev.date).toLocaleDateString('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          })
+        : '';
+
+      const timeStr = ev.date
+        ? new Date(ev.date).toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+          })
+        : '';
+
+      const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' });
+      const pageW = doc.internal.pageSize.getWidth(); // 842
+      const pageH = doc.internal.pageSize.getHeight(); // 595
+
+      const ticketW = 760;
+      const ticketH = 320;
+      const stubW = 200;
+      const mainW = ticketW - stubW;
+      const ticketX = (pageW - ticketW) / 2;
+      const ticketY = (pageH - ticketH) / 2;
+
       issued.forEach((ticket, idx) => {
         if (idx > 0) doc.addPage();
 
-        // ---------- Header bar ----------
+        // ===== MAIN TICKET SECTION =====
+        // Background
         doc.setFillColor(11, 20, 48);
-        doc.rect(0, 0, pageW, 96, 'F');
+        doc.rect(ticketX, ticketY, mainW, ticketH, 'F');
 
+        // Purple top accent bar
+        doc.setFillColor(124, 58, 237);
+        doc.rect(ticketX, ticketY, mainW, 6, 'F');
+
+        // Decorative purple glow (subtle)
+        doc.setFillColor(18, 28, 66);
+        doc.circle(ticketX + mainW - 80, ticketY + ticketH - 60, 90, 'F');
+
+        // Branding top-left
         doc.setTextColor(255, 255, 255);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(26);
-        doc.text('TICKETNOVA', 40, 48);
+        doc.setFontSize(14);
+        doc.text('TICKET', ticketX + 24, ticketY + 36);
+        doc.setTextColor(147, 197, 253);
+        doc.text('NOVA', ticketX + 24 + 48, ticketY + 36);
 
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        doc.setTextColor(180, 200, 220);
-        doc.text('E-TICKET / BOOKING CONFIRMATION', 40, 68);
-
-        // Status pill (green)
-        const status = String(booking.status || '').toUpperCase();
-        doc.setFillColor(34, 197, 94);
-        doc.roundedRect(pageW - 145, 34, 105, 26, 12, 12, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10);
-        doc.text(status, pageW - 92, 51, { align: 'center' });
-
-        // ---------- Artist name (big) ----------
-        doc.setTextColor(100, 116, 139);
+        // Category pill top-right
+        const tierTxt = tierLabel(ticket.tier).toUpperCase();
         doc.setFontSize(9);
         doc.setFont('helvetica', 'bold');
-        doc.text('ARTIST', 40, 140);
+        const tierW = doc.getTextWidth(tierTxt) + 22;
+        doc.setFillColor(124, 58, 237);
+        doc.roundedRect(
+          ticketX + mainW - tierW - 20,
+          ticketY + 22,
+          tierW,
+          22,
+          11,
+          11,
+          'F'
+        );
+        doc.setTextColor(255, 255, 255);
+        doc.text(
+          tierTxt,
+          ticketX + mainW - 20 - tierW / 2,
+          ticketY + 37,
+          { align: 'center' }
+        );
 
-        doc.setTextColor(11, 20, 48);
-        doc.setFontSize(32);
+        // Artist name (large)
+        doc.setTextColor(255, 255, 255);
         doc.setFont('helvetica', 'bold');
-        const artistLines = doc.splitTextToSize(artistName, pageW - 80);
-        doc.text(artistLines, 40, 178);
-        let y = 178 + artistLines.length * 34;
+        doc.setFontSize(38);
+        const artistLines = doc.splitTextToSize(
+          String(artistName).toUpperCase(),
+          mainW - 48
+        );
+        let y = ticketY + 96;
+        doc.text(artistLines, ticketX + 24, y);
+        y += artistLines.length * 42;
 
         // Event title
-        doc.setTextColor(100, 116, 139);
-        doc.setFontSize(14);
+        doc.setFontSize(15);
         doc.setFont('helvetica', 'normal');
-        const titleLines = doc.splitTextToSize(eventTitle, pageW - 80);
-        doc.text(titleLines, 40, y);
-        y += titleLines.length * 18 + 18;
+        doc.setTextColor(200, 210, 230);
+        doc.text(eventTitle, ticketX + 24, y);
+        y += 24;
 
-        // ---------- Date & venue block ----------
-        doc.setDrawColor(226, 232, 240);
-        doc.setLineWidth(1);
-        doc.line(40, y, pageW - 40, y);
-        y += 22;
+        // Divider
+        doc.setDrawColor(60, 80, 120);
+        doc.setLineWidth(0.6);
+        doc.line(ticketX + 24, y, ticketX + mainW - 24, y);
+        y += 18;
 
-        // Left column: Date
-        doc.setTextColor(100, 116, 139);
-        doc.setFontSize(9);
+        // Two columns: Date | Venue
+        const colW = (mainW - 48) / 2;
+
+        doc.setTextColor(147, 197, 253);
+        doc.setFontSize(8);
         doc.setFont('helvetica', 'bold');
-        doc.text('DATE & TIME', 40, y);
-        doc.setTextColor(11, 20, 48);
-        doc.setFontSize(12);
+        doc.text('DATE & TIME', ticketX + 24, y);
+        doc.text('VENUE', ticketX + 24 + colW + 14, y);
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(11);
         doc.setFont('helvetica', 'normal');
-        const dateLines = doc.splitTextToSize(formattedDate || '—', (pageW - 80) / 2 - 20);
-        doc.text(dateLines, 40, y + 18);
+        doc.text(dateStr || '—', ticketX + 24, y + 18);
+        doc.text(timeStr, ticketX + 24, y + 34);
 
-        // Right column: Venue
-        doc.setTextColor(100, 116, 139);
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'bold');
-        doc.text('VENUE', pageW / 2 + 10, y);
-        doc.setTextColor(11, 20, 48);
-        doc.setFontSize(12);
-        doc.setFont('helvetica', 'normal');
-        const venueText = `${venueName}\n${venueAddress ? venueAddress + ', ' : ''}${venueCity}`;
-        const venueLines = doc.splitTextToSize(venueText, (pageW - 80) / 2 - 20);
-        doc.text(venueLines, pageW / 2 + 10, y + 18);
-
-        y += 90;
-
-        // ---------- Ticket info block ----------
-        doc.setDrawColor(226, 232, 240);
-        doc.line(40, y, pageW - 40, y);
-        y += 22;
-
-        doc.setTextColor(100, 116, 139);
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'bold');
-        doc.text('TICKET CATEGORY', 40, y);
-        doc.text('TICKET NUMBER', pageW / 2 + 10, y);
-        doc.text('PRICE', pageW - 40, y, { align: 'right' });
-
-        doc.setTextColor(11, 20, 48);
-        doc.setFontSize(14);
-        doc.setFont('helvetica', 'bold');
-        doc.text(tierLabel(ticket.tier), 40, y + 20);
-        doc.text(
-          `${idx + 1} of ${issued.length}`,
-          pageW / 2 + 10,
-          y + 20
+        const venueText = `${venueName}${venueCity ? ', ' + venueCity : ''}`;
+        const venueLines = doc.splitTextToSize(
+          venueText || '—',
+          colW - 14
         );
+        doc.text(venueLines, ticketX + 24 + colW + 14, y + 18);
+        if (venueAddress) {
+          doc.setTextColor(180, 195, 215);
+          doc.setFontSize(9);
+          doc.text(venueAddress, ticketX + 24 + colW + 14, y + 34);
+        }
+
+        y += 60;
+
+        // Bottom row: Attendee | Booking Ref | Price
+        doc.setTextColor(147, 197, 253);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.text('ATTENDEE', ticketX + 24, y);
+        doc.text('BOOKING REF', ticketX + 24 + colW + 14, y);
+        doc.text('PRICE', ticketX + mainW - 24, y, { align: 'right' });
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'normal');
+        doc.text(customerName, ticketX + 24, y + 18);
+
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(9);
+        doc.text(
+          bookingRef.slice(-12).toUpperCase(),
+          ticketX + 24 + colW + 14,
+          y + 18
+        );
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.setTextColor(251, 191, 36);
         doc.text(
           `$${Number(ticket.price || 0).toLocaleString()}`,
-          pageW - 40,
-          y + 20,
+          ticketX + mainW - 24,
+          y + 18,
           { align: 'right' }
         );
 
-        y += 50;
+        // ===== PERFORATION & NOTCHES =====
+        const stubX = ticketX + mainW;
 
-        // ---------- QR code block ----------
+        // Fill perforation with a slightly lighter strip
+        doc.setFillColor(15, 25, 55);
+        doc.rect(stubX, ticketY, stubW, ticketH, 'F');
+
+        // Purple accent bar on stub
+        doc.setFillColor(124, 58, 237);
+        doc.rect(stubX, ticketY, stubW, 6, 'F');
+
+        // Dashed perforation line
+        doc.setDrawColor(120, 140, 180);
+        doc.setLineWidth(1);
+        doc.setLineDashPattern([5, 5], 0);
+        doc.line(stubX, ticketY + 6, stubX, ticketY + ticketH);
+        doc.setLineDashPattern([], 0);
+
+        // Semicircular notches at top & bottom
+        doc.setFillColor(255, 255, 255);
+        doc.circle(stubX, ticketY, 9, 'F');
+        doc.circle(stubX, ticketY + ticketH, 9, 'F');
+        // Cover the white notches with ticket colour so they look like cut-outs
+        // We use the page background colour instead - but since page is white
+        // we keep the white notches to look like the ticket was torn.
+
+        // ===== STUB CONTENT =====
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text('TICKET', stubX + 16, ticketY + 34);
+        doc.setTextColor(147, 197, 253);
+        doc.text('NOVA', stubX + 16 + 34, ticketY + 34);
+
+        doc.setTextColor(147, 197, 253);
+        doc.setFontSize(7);
+        doc.setFont('helvetica', 'bold');
+        doc.text('TICKET NUMBER', stubX + 16, ticketY + 54);
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(11);
+        doc.text(ticket.code, stubX + 16, ticketY + 70);
+
+        // QR code
         const qrData = qrMap[ticket.code];
-        const qrSize = 200;
-        const qrX = (pageW - qrSize) / 2;
-        const qrY = y;
+        const qrSize = 120;
+        const qrX = stubX + (stubW - qrSize) / 2;
+        const qrY = ticketY + 88;
 
-        doc.setFillColor(248, 250, 252);
-        doc.roundedRect(qrX - 14, qrY - 14, qrSize + 28, qrSize + 80, 10, 10, 'F');
-
+        doc.setFillColor(255, 255, 255);
+        doc.roundedRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12, 8, 8, 'F');
         if (qrData) {
           doc.addImage(qrData, 'PNG', qrX, qrY, qrSize, qrSize);
         }
 
-        doc.setTextColor(11, 20, 48);
+        // Category & price in stub
+        doc.setTextColor(147, 197, 253);
+        doc.setFontSize(7);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(13);
-        doc.text('SCAN TO VERIFY TICKET', pageW / 2, qrY + qrSize + 20, {
-          align: 'center',
-        });
+        doc.text('CATEGORY', stubX + 16, ticketY + 232);
+        doc.text('PRICE', stubX + stubW - 16, ticketY + 232, { align: 'right' });
 
-        doc.setFont('courier', 'bold');
+        doc.setTextColor(255, 255, 255);
         doc.setFontSize(11);
-        doc.setTextColor(100, 116, 139);
-        doc.text(ticket.code, pageW / 2, qrY + qrSize + 38, {
-          align: 'center',
-        });
-
-        y = qrY + qrSize + 70;
-
-        // ---------- Booking info ----------
-        doc.setDrawColor(226, 232, 240);
-        doc.line(40, y, pageW - 40, y);
-        y += 20;
-
-        doc.setTextColor(100, 116, 139);
-        doc.setFontSize(9);
+        doc.text(tierLabel(ticket.tier), stubX + 16, ticketY + 248);
         doc.setFont('helvetica', 'bold');
-        doc.text('BOOKING REFERENCE', 40, y);
-        doc.text('CUSTOMER', pageW / 2 + 10, y);
-
-        doc.setTextColor(11, 20, 48);
-        doc.setFont('courier', 'normal');
-        doc.setFontSize(10);
-        const bookingRefShort = bookingRef.length > 28 ? bookingRef.slice(0, 28) + '…' : bookingRef;
-        doc.text(bookingRefShort, 40, y + 16);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(12);
-        doc.text(customerName, pageW / 2 + 10, y + 16);
-
-        y += 46;
-
-        // ---------- Footer ----------
-        doc.setFillColor(11, 20, 48);
-        doc.rect(0, pageH - 72, pageW, 72, 'F');
-
-        doc.setTextColor(180, 200, 220);
-        doc.setFontSize(9);
+        doc.setTextColor(251, 191, 36);
         doc.text(
-          'ADMIT ONE  •  Present this ticket at entry. Valid for one-time check-in only.',
-          40,
-          pageH - 44
+          `$${Number(ticket.price || 0).toLocaleString()}`,
+          stubX + stubW - 16,
+          ticketY + 248,
+          { align: 'right' }
         );
-        doc.text(
-          'TicketNova — https://www.ticketnova.website',
-          40,
-          pageH - 26
-        );
+
+        // ADMIT ONE pill
+        doc.setFillColor(124, 58, 237);
+        doc.roundedRect(stubX + 16, ticketY + ticketH - 44, stubW - 32, 26, 5, 5, 'F');
         doc.setTextColor(255, 255, 255);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10);
+        doc.setFontSize(11);
+        doc.text('ADMIT ONE', stubX + stubW / 2, ticketY + ticketH - 27, {
+          align: 'center',
+        });
+
+        // ===== FOOTER LINE (outside ticket) =====
+        doc.setTextColor(100, 120, 160);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
         doc.text(
-          `TICKET ${idx + 1} / ${issued.length}`,
-          pageW - 40,
-          pageH - 44,
-          { align: 'right' }
+          `Ticket ${idx + 1} of ${issued.length}  •  TicketNova  •  ticketnova.website  •  Valid for one-time entry`,
+          pageW / 2,
+          ticketY + ticketH + 22,
+          { align: 'center' }
         );
       });
 
@@ -315,7 +403,6 @@ export default function TicketView() {
     );
   }
 
-  const ev = booking.event || {};
   const artistName = ev.artist?.name || ev.title || 'Live Event';
   const eventTitle = ev.title || artistName;
   const issued = booking.issuedTickets || [];
@@ -343,14 +430,14 @@ export default function TicketView() {
         <div className="ticket-event-header-right">
           <div className="ticket-event-date">
             <span className="info-label">DATE &amp; TIME</span>
-            <strong>{formattedDate}</strong>
+            <strong>{formattedDate || '—'}</strong>
           </div>
           <div className="ticket-event-venue">
             <span className="info-label">VENUE</span>
-            <strong>{ev.venue?.name}</strong>
+            <strong>{ev.venue?.name || '—'}</strong>
             <p className="muted-text">
               {ev.venue?.address ? `${ev.venue.address}, ` : ''}
-              {ev.venue?.city}
+              {ev.venue?.city || ''}
             </p>
           </div>
         </div>
@@ -367,7 +454,6 @@ export default function TicketView() {
         </div>
       )}
 
-      {/* Issued ticket stubs */}
       {isConfirmed && issued.length > 0 && (
         <>
           <div className="ticket-stubs-row">
@@ -386,9 +472,10 @@ export default function TicketView() {
                     </div>
                     <h3 className="ticket-stub-artist">{artistName}</h3>
                     <p className="ticket-stub-event">{eventTitle}</p>
-                    <p className="ticket-stub-date">📅 {formattedDate}</p>
+                    <p className="ticket-stub-date">📅 {formattedDate || '—'}</p>
                     <p className="ticket-stub-venue">
-                      📍 {ev.venue?.name}, {ev.venue?.city}
+                      📍 {ev.venue?.name || '—'}
+                      {ev.venue?.city ? `, ${ev.venue.city}` : ''}
                     </p>
                     <div className="ticket-stub-meta">
                       <div>

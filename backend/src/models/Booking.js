@@ -13,10 +13,25 @@ const issuedTicketSchema = new mongoose.Schema({
   },
 });
 
+const eventSnapshotSchema = new mongoose.Schema(
+  {
+    artistName: { type: String, default: '' },
+    eventTitle: { type: String, default: '' },
+    date: { type: Date, default: null },
+    venueName: { type: String, default: '' },
+    venueCity: { type: String, default: '' },
+    venueAddress: { type: String, default: '' },
+    categoryName: { type: String, default: '' },
+    imageUrl: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
 const bookingSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     event: { type: mongoose.Schema.Types.ObjectId, ref: 'Event', required: true },
+    eventSnapshot: { type: eventSnapshotSchema, default: () => ({}) },
     contactEmail: { type: String, default: '' },
     items: [
       {
@@ -35,7 +50,6 @@ const bookingSchema = new mongoose.Schema(
     },
     paymentIntentId: { type: String, default: null },
     paymentVerified: { type: Boolean, default: false },
-
     refundStatus: {
       type: String,
       enum: ['none', 'requested', 'approved', 'rejected'],
