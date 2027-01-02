@@ -12,6 +12,9 @@ const { startReplenishScheduler } = require('./services/tourReplenishService');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust Render's proxy so rate limiting and logs see the real client IP.
+app.set('trust proxy', 1);
+
 // ================= STRIPE WEBHOOK (must be before express.json) =================
 app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
 
@@ -76,11 +79,17 @@ app.use((err, req, res, next) => {
 });
 
 // ================= MONGODB + START =================
-const FALLBACK_MONGO_URI =
-  'mongodb://enehsomto778_db_user:SOMTO82231@ac-wmzgpoi-shard-00-00.kmnhoyd.mongodb.net:27017,ac-wmzgpoi-shard-00-01.kmnhoyd.mongodb.net:27017,ac-wmzgpoi-shard-00-02.kmnhoyd.mongodb.net:27017/ticketnova?ssl=true&replicaSet=atlas-oo018h-shard-0&authSource=admin';
+const MONGO_URI = process.env.MONGO_URI;
+
+if (!MONGO_URI) {
+  console.error(
+    'FATAL: MONGO_URI is not set. Please configure it in Render environment variables (or local .env).'
+  );
+  process.exit(1);
+}
 
 mongoose
-  .connect(process.env.MONGO_URI || FALLBACK_MONGO_URI)
+  .connect(MONGO_URI)
   .then(() => {
     console.log('MongoDB connected successfully');
 

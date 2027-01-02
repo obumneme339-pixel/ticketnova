@@ -116,8 +116,109 @@ async function sendBookingConfirmationEmail({ booking, event, user }) {
   return { sent: true };
 }
 
+// ============ NEW: System emails (Super Admin recovery / reset) ============
+
+async function getSupportEmailFallback() {
+  try {
+    const settings = await SiteSetting.findOne({ key: 'global' });
+    return settings?.supportEmail || 'support@ticketnova.website';
+  } catch {
+    return 'support@ticketnova.website';
+  }
+}
+
+/**
+ * Generic system email sender that reuses the existing SMTP config.
+ */
+async function sendSystemEmail({ to, subject, text }) {
+  const transporter = getTransporter();
+  if (!transporter) {
+    return {
+      sent: false,
+      reason: 'Email service is not configured (SMTP settings missing)',
+    };
+  }
+  if (!to) {
+    return { sent: false, reason: 'No recipient email provided' };
+  }
+
+  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
+  await transporter.sendMail({ from, to, subject, text });
+  return { sent: true };
+}
+
+/**
+ * Super Admin password reset email.
+ */
+async function sendPasswordResetEmail({ user, resetUrl, expiresMinutes }) {
+  const supportEmail = await getSupportEmailFallback();
+  const minutes = Number(expiresMinutes || 30);
+  const subject = 'TicketNova Super Admin — Password Reset';
+  const text = `Hi ${user?.name || 'Super Admin'},
+
+A password reset was requested for your TicketNova Super Admin account.
+
+Reset your password using this one-time link (valid for ${minutes} minutes):
+${resetUrl}
+
+If you did not request this, you can safely ignore this email — your password will not change. Consider reviewing your admin activity logs.
+
+If you have concerns, contact ${supportEmail}.
+
+— TicketNova Security Team`;
+
+  return sendSystemEmail({ to: user?.email, subject, text });
+}
+
+/**
+ * Emergency Super Admin restoration email (support -> super).
+ * Only sent to emails listed in SUPER_ADMIN_EMAILS.
+ */
+async function sendEmergencyRecoveryEmail({ user, recoveryUrl, expiresMinutes }) {
+  const supportEmail = await getSupportEmailFallback();
+  const minutes = Number(expiresMinutes || 30);
+  const subject = 'TicketNova Super Admin — Emergency Recovery Link';
+  const text = `Hi ${user?.name || 'Super Admin'},
+
+An emergency Super Admin restoration was requested for your TicketNova account.
+
+Use this one-time link within ${minutes} minutes to restore Super Admin access:
+${recoveryUrl}
+
+This link will restore your account's adminLevel from "support" back to "super".
+
+If you did not request this, ignore this email and contact ${supportEmail} immediately.
+
+— TicketNova Security Team`;
+
+  return sendSystemEmail({ to: user?.email, subject, text });
+}
+
+/**
+ * Notify the Super Admin that recovery codes were regenerated (no codes in the email).
+ */
+async function sendRecoveryCodesNoticeEmail({ user, count }) {
+  const supportEmail = await getSupportEmailFallback();
+  const subject = 'TicketNova Super Admin — Recovery Codes Regenerated';
+  const text = `Hi ${user?.name || 'Super Admin'},
+
+New one-time recovery codes were generated for your Super Admin account (${count} codes).
+
+For security, the codes are NOT included in this email. View them once in the Admin Dashboard under "Super Admin Recovery" and store them in a safe place.
+
+If this was not you, contact ${supportEmail} immediately.
+
+— TicketNova Security Team`;
+
+  return sendSystemEmail({ to: user?.email, subject, text });
+}
+
 module.exports = {
   sendBookingConfirmationEmail,
+  sendSystemEmail,
+  sendPasswordResetEmail,
+  sendEmergencyRecoveryEmail,
+  sendRecoveryCodesNoticeEmail,
   DEFAULT_EMAIL_SUBJECT,
   DEFAULT_EMAIL_BODY,
 };

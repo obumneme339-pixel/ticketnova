@@ -1,6 +1,16 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
+const recoveryCodeSchema = new mongoose.Schema(
+  {
+    codeHash: { type: String, required: true },
+    used: { type: Boolean, default: false },
+    usedAt: { type: Date, default: null },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
@@ -14,13 +24,21 @@ const userSchema = new mongoose.Schema(
     adminLevel: {
       type: String,
       enum: ['super', 'support'],
-      default: 'super',
+      default: 'support',
     },
     accountStatus: {
       type: String,
       enum: ['active', 'suspended'],
       default: 'active',
     },
+    // Super Admin password reset (stored hashed)
+    resetPasswordTokenHash: { type: String, default: '' },
+    resetPasswordExpires: { type: Date, default: null },
+    // Emergency Super Admin restoration (support -> super, stored hashed)
+    emergencyRecoveryTokenHash: { type: String, default: '' },
+    emergencyRecoveryExpires: { type: Date, default: null },
+    // One-time recovery codes (stored hashed)
+    recoveryCodes: { type: [recoveryCodeSchema], default: [] },
   },
   { timestamps: true }
 );
