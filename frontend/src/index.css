@@ -4827,3 +4827,55 @@ div[class*="tawk-min-container"],
     padding: 16px;
   }
 }
+
+/* ================= HOME PAGE POLISH ================= */
+.home-section {
+  margin-bottom: 48px;
+}
+
+.section-sub {
+  color: var(--muted);
+  font-size: 13.5px;
+  margin-top: 2px;
+  margin-bottom: 0;
+}
+
+.home-cta-band {
+  background: linear-gradient(135deg, #0b1430 0%, #1e3a8a 55%, #2a1047 100%);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 34px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.home-cta-band h2 {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+  margin: 0 0 6px 0;
+}
+
+.home-cta-band p {
+  color: #cbd5e1;
+  font-size: 14.5px;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .home-section {
+    margin-bottom: 36px;
+  }
+  .home-cta-band {
+    padding: 24px 20px;
+    text-align: center;
+  }
+  .home-cta-band .btn {
+    width: 100%;
+  }
+}

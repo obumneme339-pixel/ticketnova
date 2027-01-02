@@ -11,47 +11,29 @@ export default function Home() {
   const navigate = useNavigate();
 
   const [metaCategories, setMetaCategories] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [cities, setCities] = useState([]);
   const [metaLoading, setMetaLoading] = useState(true);
 
   const [featuredArtists, setFeaturedArtists] = useState([]);
   const [featuredLoading, setFeaturedLoading] = useState(true);
 
-  const [artists, setArtists] = useState([]);
-  const [artistsLoading, setArtistsLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState('');
-
   const [trendingEvents, setTrendingEvents] = useState([]);
   const [trendingLoading, setTrendingLoading] = useState(true);
 
-  const [upcomingEvents, setUpcomingEvents] = useState([]);
-  const [upcomingLoading, setUpcomingLoading] = useState(true);
-
-  const [recentlyAdded, setRecentlyAdded] = useState([]);
-  const [recentlyAddedLoading, setRecentlyAddedLoading] = useState(true);
-
-  const [recentEvents, setRecentEvents] = useState([]);
   const [searchInput, setSearchInput] = useState('');
 
-  // Categories + cities
   useEffect(() => {
     setMetaLoading(true);
     api
       .get('/events/meta/summary')
       .then((res) => {
-        const cats = res.data?.categories || [];
-        setMetaCategories(cats);
-        setCategories(
-          cats.map((c) => ({ _id: c._id, name: c.name, slug: c.slug }))
-        );
+        setMetaCategories(res.data?.categories || []);
         setCities(res.data?.cities || []);
       })
       .catch(() => {})
       .finally(() => setMetaLoading(false));
   }, []);
 
-  // Featured artists
   useEffect(() => {
     setFeaturedLoading(true);
     api
@@ -59,74 +41,24 @@ export default function Home() {
       .then((res) => {
         const list = res.data || [];
         const featured = list.filter((a) => a.featured);
-        setFeaturedArtists(
-          (featured.length > 0 ? featured : list).slice(0, 4)
-        );
+        setFeaturedArtists((featured.length > 0 ? featured : list).slice(0, 4));
       })
       .catch(() => {})
       .finally(() => setFeaturedLoading(false));
   }, []);
 
-  // All artists (category filtered)
-  useEffect(() => {
-    setArtistsLoading(true);
-    const params = {};
-    if (activeCategory) params.category = activeCategory;
-    api
-      .get('/artists', { params })
-      .then((res) => setArtists(res.data || []))
-      .catch(() => {})
-      .finally(() => setArtistsLoading(false));
-  }, [activeCategory]);
-
-  // Trending events
   useEffect(() => {
     setTrendingLoading(true);
     api
       .get('/events', {
-        params: { public: 'true', sort: 'popularity', limit: 6 },
+        params: { public: 'true', sort: 'popularity', limit: 4 },
       })
       .then((res) => setTrendingEvents(res.data || []))
       .catch(() => {})
       .finally(() => setTrendingLoading(false));
   }, []);
 
-  // Upcoming events
-  useEffect(() => {
-    setUpcomingLoading(true);
-    api
-      .get('/events', {
-        params: { public: 'true', sort: 'date_asc', limit: 6 },
-      })
-      .then((res) => setUpcomingEvents(res.data || []))
-      .catch(() => {})
-      .finally(() => setUpcomingLoading(false));
-  }, []);
-
-  // Recently added events
-  useEffect(() => {
-    setRecentlyAddedLoading(true);
-    api
-      .get('/events', {
-        params: { public: 'true', sort: 'recent', limit: 4 },
-      })
-      .then((res) => setRecentlyAdded(res.data || []))
-      .catch(() => {})
-      .finally(() => setRecentlyAddedLoading(false));
-  }, []);
-
-  // Recently viewed (local)
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem('tn_recent_events');
-      const list = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(list)) setRecentEvents(list.slice(0, 6));
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const handleHeroSearch = (e) => {
+  const handleSearch = (e) => {
     e.preventDefault();
     const q = searchInput.trim();
     navigate(q ? `/events?search=${encodeURIComponent(q)}` : '/events');
@@ -134,6 +66,7 @@ export default function Home() {
 
   return (
     <div>
+      {/* ============ HERO ============ */}
       <section className="hero">
         <div className="hero-content">
           <h1>
@@ -141,7 +74,7 @@ export default function Home() {
           </h1>
           <p>{t('heroSub')}</p>
 
-          <form className="hero-search" onSubmit={handleHeroSearch}>
+          <form className="hero-search" onSubmit={handleSearch}>
             <input
               type="text"
               placeholder={t('searchPlaceholder')}
@@ -152,22 +85,21 @@ export default function Home() {
               Search
             </button>
           </form>
-
-          <div className="hero-cta-row">
-            <Link to="/events" className="btn-outline">
-              Browse Events
-            </Link>
-          </div>
         </div>
       </section>
 
       <div className="container">
-        {/* Browse by Category */}
-        <section style={{ marginBottom: '40px' }}>
+        {/* ============ BROWSE BY CATEGORY ============ */}
+        <section className="home-section">
           <div className="section-head-row">
-            <h2 className="section-title">Browse by Category</h2>
+            <div>
+              <h2 className="section-title">Browse by Category</h2>
+              <p className="section-sub">
+                Find your next live experience by type
+              </p>
+            </div>
             <Link to="/events" className="section-link">
-              See all events →
+              See all →
             </Link>
           </div>
 
@@ -206,10 +138,13 @@ export default function Home() {
           )}
         </section>
 
-        {/* Trending Events */}
-        <section style={{ marginBottom: '40px' }}>
+        {/* ============ TRENDING EVENTS ============ */}
+        <section className="home-section">
           <div className="section-head-row">
-            <h2 className="section-title">Trending Events</h2>
+            <div>
+              <h2 className="section-title">Trending Events</h2>
+              <p className="section-sub">Most popular shows right now</p>
+            </div>
             <Link to="/events?sort=popularity" className="section-link">
               See all →
             </Link>
@@ -228,9 +163,18 @@ export default function Home() {
           )}
         </section>
 
-        {/* Featured Artists */}
-        <section style={{ marginBottom: '40px' }}>
-          <h2 className="section-title">{t('featuredArtists')}</h2>
+        {/* ============ FEATURED ARTISTS ============ */}
+        <section className="home-section">
+          <div className="section-head-row">
+            <div>
+              <h2 className="section-title">Featured Artists</h2>
+              <p className="section-sub">Top performers on tour</p>
+            </div>
+            <Link to="/events?view=artists" className="section-link">
+              See all →
+            </Link>
+          </div>
+
           {featuredLoading ? (
             <BrandedLoader text="Loading featured artists..." />
           ) : featuredArtists.length === 0 ? (
@@ -244,12 +188,18 @@ export default function Home() {
           )}
         </section>
 
-        {/* Popular Cities */}
+        {/* ============ POPULAR CITIES ============ */}
         {cities.length > 0 && (
-          <section style={{ marginBottom: '40px' }}>
-            <h2 className="section-title">Popular Cities</h2>
+          <section className="home-section">
+            <div className="section-head-row">
+              <div>
+                <h2 className="section-title">Popular Cities</h2>
+                <p className="section-sub">Find events near you</p>
+              </div>
+            </div>
+
             <div className="cities-chips-row">
-              {cities.slice(0, 12).map((c) => (
+              {cities.slice(0, 8).map((c) => (
                 <Link
                   key={c.city}
                   to={`/events?city=${encodeURIComponent(c.city)}`}
@@ -263,103 +213,18 @@ export default function Home() {
           </section>
         )}
 
-        {/* Upcoming Events */}
-        <section style={{ marginBottom: '40px' }}>
-          <div className="section-head-row">
-            <h2 className="section-title">Upcoming Events</h2>
-            <Link to="/events" className="section-link">
-              See all →
-            </Link>
+        {/* ============ BOTTOM CTA ============ */}
+        <section className="home-cta-band">
+          <div>
+            <h2>Ready for your next live experience?</h2>
+            <p>
+              Browse concerts, comedy, sports, theatre, and festivals — all in
+              one place.
+            </p>
           </div>
-
-          {upcomingLoading ? (
-            <BrandedLoader text="Loading upcoming events..." />
-          ) : upcomingEvents.length === 0 ? (
-            <p className="muted-text">No upcoming events yet.</p>
-          ) : (
-            <div className="grid">
-              {upcomingEvents.map((ev) => (
-                <EventCard key={ev._id} event={ev} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Recently Added Events */}
-        {recentlyAdded.length > 0 && (
-          <section style={{ marginBottom: '40px' }}>
-            <div className="section-head-row">
-              <h2 className="section-title">Recently Added</h2>
-              <Link to="/events?sort=recent" className="section-link">
-                See all →
-              </Link>
-            </div>
-
-            {recentlyAddedLoading ? (
-              <BrandedLoader text="Loading recently added events..." />
-            ) : (
-              <div className="grid">
-                {recentlyAdded.map((ev) => (
-                  <EventCard key={ev._id} event={ev} />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Recently Viewed */}
-        {recentEvents.length > 0 && (
-          <section style={{ marginBottom: '40px' }}>
-            <h2 className="section-title">Recently Viewed</h2>
-            <div className="grid">
-              {recentEvents.map((ev) => (
-                <EventCard key={ev._id} event={ev} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Existing artists category pills + Upcoming Artists */}
-        <section>
-          <h2 className="section-title">
-            {activeCategory
-              ? categories.find((c) => c.slug === activeCategory)?.name ||
-                t('events')
-              : t('upcomingArtists')}
-          </h2>
-
-          <div className="category-bar">
-            <button
-              className={`cat-btn ${activeCategory === '' ? 'active' : ''}`}
-              onClick={() => setActiveCategory('')}
-            >
-              {t('allEvents')}
-            </button>
-
-            {categories.map((cat) => (
-              <button
-                key={cat._id}
-                className={`cat-btn ${
-                  activeCategory === cat.slug ? 'active' : ''
-                }`}
-                onClick={() => setActiveCategory(cat.slug)}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-
-          {artistsLoading ? (
-            <BrandedLoader text={t('loadingArtists')} />
-          ) : artists.length === 0 ? (
-            <p className="muted-text">{t('noArtists')}</p>
-          ) : (
-            <div className="grid">
-              {artists.map((artist) => (
-                <ArtistCard key={artist._id} artist={artist} />
-              ))}
-            </div>
-          )}
+          <Link to="/events" className="btn">
+            Browse All Events
+          </Link>
         </section>
       </div>
     </div>

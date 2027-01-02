@@ -105,11 +105,29 @@ async function cleanupPastEvents() {
 
   if (pastEvents.length === 0) return 0;
 
-  const ids = pastEvents.map((e) => e._id);
-  await Ticket.deleteMany({ event: { $in: ids } });
-  await Event.deleteMany({ _id: { $in: ids } });
+  // Require Booking here so we can check references
+  const Booking = require('../models/Booking');
 
-  return ids.length;
+  let removed = 0;
+
+  for (const past of pastEvents) {
+    // Does any booking reference this event?
+    const hasBookings = await Booking.exists({ event: past._id });
+
+    if (hasBookings) {
+      // Keep the event, but mark it completed so it stops appearing publicly
+      await Event.findByIdAndUpdate(past._id, { status: 'completed' });
+      // Do NOT delete its tickets — they are historical record for the booking
+      continue;
+    }
+
+    // Safe to delete events that have no bookings
+    await Ticket.deleteMany({ event: past._id });
+    await Event.findByIdAndDelete(past._id);
+    removed++;
+  }
+
+  return removed;
 }
 
 async function generateFallbackPoolItem(artist) {
