@@ -47,15 +47,82 @@ function renderTemplate(template, vars) {
   );
 }
 
-async function sendBookingConfirmationEmail({ booking, event, user }) {
+// ============ Unified email delivery ============
+// Tries Resend HTTP API first (works on Render free tier — HTTPS 443),
+// then falls back to the existing SMTP transporter.
+async function deliverEmail({ to, subject, text }) {
+  if (!to) {
+    console.error('[Email] No recipient email provided');
+    return { sent: false, reason: 'No recipient email provided' };
+  }
+
+  // 1) Resend HTTP API
+  if (process.env.RESEND_API_KEY) {
+    try {
+      const from =
+        process.env.EMAIL_FROM || 'TicketNova <onboarding@resend.dev>';
+
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: [to],
+          subject,
+          text,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        console.error(
+          '[Email] Resend API FAILED:',
+          res.status,
+          JSON.stringify(data)
+        );
+        return {
+          sent: false,
+          reason: data?.message || `Resend error ${res.status}`,
+        };
+      }
+
+      console.log('[Email] Sent via Resend to', to, '| subject:', subject);
+      return { sent: true };
+    } catch (err) {
+      console.error('[Email] Resend API exception:', err.message);
+      return { sent: false, reason: err.message };
+    }
+  }
+
+  // 2) SMTP fallback
   const transporter = getTransporter();
   if (!transporter) {
+    console.error(
+      '[Email] SMTP is NOT configured and RESEND_API_KEY is missing'
+    );
     return {
       sent: false,
-      reason: 'Email service is not configured (SMTP settings missing)',
+      reason:
+        'Email service is not configured (set RESEND_API_KEY or SMTP settings)',
     };
   }
 
+  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
+  try {
+    await transporter.sendMail({ from, to, subject, text });
+    console.log('[Email] Sent via SMTP to', to, '| subject:', subject);
+    return { sent: true };
+  } catch (err) {
+    console.error('[Email] SMTP sendMail FAILED:', err.message);
+    return { sent: false, reason: err.message };
+  }
+}
+
+async function sendBookingConfirmationEmail({ booking, event, user }) {
   const to = booking?.contactEmail || user?.email;
   if (!to) {
     return { sent: false, reason: 'No delivery email on this booking' };
@@ -88,7 +155,10 @@ async function sendBookingConfirmationEmail({ booking, event, user }) {
     .join('\n');
 
   const ticketUrl = `${
-    (process.env.CLIENT_URL || 'https://www.ticketnova.website').replace(/\/+$/, '')
+    (process.env.CLIENT_URL || 'https://www.ticketnova.website').replace(
+      /\/+$/,
+      ''
+    )
   }/ticket/${booking._id}`;
 
   const vars = {
@@ -109,11 +179,7 @@ async function sendBookingConfirmationEmail({ booking, event, user }) {
   const subject = renderTemplate(subjectTpl, vars);
   const text = renderTemplate(bodyTpl, vars);
 
-  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
-
-  await transporter.sendMail({ from, to, subject, text });
-
-  return { sent: true };
+  return deliverEmail({ to, subject, text });
 }
 
 // ============ System emails (Super Admin recovery / reset) ============
@@ -128,30 +194,7 @@ async function getSupportEmailFallback() {
 }
 
 async function sendSystemEmail({ to, subject, text }) {
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.error(
-      '[Email] SMTP is NOT configured — missing SMTP_HOST/SMTP_USER/SMTP_PASS'
-    );
-    return {
-      sent: false,
-      reason: 'Email service is not configured (SMTP settings missing)',
-    };
-  }
-  if (!to) {
-    console.error('[Email] No recipient email provided');
-    return { sent: false, reason: 'No recipient email provided' };
-  }
-
-  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
-  try {
-    await transporter.sendMail({ from, to, subject, text });
-    console.log('[Email] Sent successfully to', to, '| subject:', subject);
-    return { sent: true };
-  } catch (err) {
-    console.error('[Email] sendMail FAILED:', err.message);
-    return { sent: false, reason: err.message };
-  }
+  return deliverEmail({ to, subject, text });
 }
 
 async function sendPasswordResetEmail({ user, resetUrl, expiresMinutes }) {
@@ -174,7 +217,11 @@ If you have concerns, contact ${supportEmail}.
   return sendSystemEmail({ to: user?.email, subject, text });
 }
 
-async function sendEmergencyRecoveryEmail({ user, recoveryUrl, expiresMinutes }) {
+async function sendEmergencyRecoveryEmail({
+  user,
+  recoveryUrl,
+  expiresMinutes,
+}) {
   const supportEmail = await getSupportEmailFallback();
   const minutes = Number(expiresMinutes || 30);
   const subject = 'TicketNova Super Admin — Emergency Recovery Link';
