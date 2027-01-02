@@ -22,15 +22,24 @@ import DeliveryInfo from './pages/DeliveryInfo';
 import TicketView from './pages/TicketView';
 import VerifyTicket from './pages/VerifyTicket';
 
+import {
+  SuperAdminLogin,
+  SuperAdminForgot,
+  SuperAdminResetPassword,
+  SuperAdminEmergencyRecovery,
+} from './pages/SuperAdminAuth';
+
 export default function App() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const isSuperAdminRoute = location.pathname.startsWith('/super-admin');
+  const hideChrome = isAdminRoute || isSuperAdminRoute;
 
   return (
     <div className="app-shell">
       <ScrollToTop />
 
-      {!isAdminRoute && <Navbar />}
+      {!hideChrome && <Navbar />}
 
       <main className="app-main">
         <Routes>
@@ -45,6 +54,14 @@ export default function App() {
           <Route path="/dashboard" element={<CustomerDashboard />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/seller" element={<SellerDashboard />} />
+
+          {/* Super Admin dedicated auth & recovery */}
+          <Route path="/super-admin" element={<SuperAdminLogin />} />
+          <Route path="/super-admin/login" element={<SuperAdminLogin />} />
+          <Route path="/super-admin/forgot-password" element={<SuperAdminForgot />} />
+          <Route path="/super-admin/reset-password" element={<SuperAdminResetPassword />} />
+          <Route path="/super-admin/emergency-recovery" element={<SuperAdminEmergencyRecovery />} />
+
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/faq" element={<FAQ />} />
@@ -55,8 +72,8 @@ export default function App() {
         </Routes>
       </main>
 
-      {!isAdminRoute && <Footer />}
-      {!isAdminRoute && <SupportWidgets />}
+      {!hideChrome && <Footer />}
+      {!hideChrome && <SupportWidgets />}
     </div>
   );
 }
