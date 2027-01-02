@@ -14,17 +14,14 @@ function toLocalInput(dateStr) {
 }
 
 export default function AdminDashboard() {
-  const { user, logout } = useAuth();
-
+  const { user, logout, refreshUser } = useAuth();
   const [tab, setTab] = useState('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
-
   const [overview, setOverview] = useState(null);
   const [range, setRange] = useState('daily');
-
   const [artists, setArtists] = useState([]);
   const [categories, setCategories] = useState([]);
   const [events, setEvents] = useState([]);
@@ -58,7 +55,6 @@ export default function AdminDashboard() {
   });
   const [deleteCustomerTarget, setDeleteCustomerTarget] = useState(null);
   const [selectedBooking, setSelectedBooking] = useState(null);
-
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(true);
@@ -71,9 +67,7 @@ export default function AdminDashboard() {
     bio: '',
     imageUrl: '',
   });
-
   const [categoryForm, setCategoryForm] = useState({ name: '' });
-
   const [eventForm, setEventForm] = useState({
     title: '',
     artist: '',
@@ -87,7 +81,6 @@ export default function AdminDashboard() {
     prices: { standard: 500, premium: 1000, vip: 2300, meet_greet: 4600 },
     qty: { standard: 100, premium: 50, vip: 20, meet_greet: 10 },
   });
-
   const [poolForm, setPoolForm] = useState({
     artist: '',
     date: '',
@@ -97,17 +90,19 @@ export default function AdminDashboard() {
     address: '',
     imageUrl: '',
   });
-
   const [editingEventId, setEditingEventId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [editTickets, setEditTickets] = useState([]);
-
   const [profileForm, setProfileForm] = useState({
     name: '',
     email: '',
     currentPassword: '',
     newPassword: '',
   });
+
+  // Super Admin one-time recovery codes
+  const [recoveryCodes, setRecoveryCodes] = useState([]);
+  const [recoveryCodesMsg, setRecoveryCodesMsg] = useState('');
 
   const loadOverview = async (selectedRange = range) => {
     try {
@@ -186,6 +181,12 @@ export default function AdminDashboard() {
     }
   };
 
+  // Refresh role/adminLevel from the database on dashboard load
+  useEffect(() => {
+    if (refreshUser) refreshUser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (user?.role === 'admin') {
       loadAll();
@@ -227,6 +228,7 @@ export default function AdminDashboard() {
     (!user.adminLevel || user.adminLevel === 'super');
 
   // ================= HANDLERS =================
+
   const handleAddArtist = async (e) => {
     e.preventDefault();
     setErr('');
@@ -324,7 +326,6 @@ export default function AdminDashboard() {
         status: 'upcoming',
         tickets,
       });
-
       setMsg('Event created successfully');
       setEventForm({
         ...eventForm,
@@ -370,7 +371,6 @@ export default function AdminDashboard() {
       const res = await api.get(`/events/${id}`);
       const ev = res.data.event;
       const tickets = res.data.tickets || [];
-
       setEditingEventId(id);
       setEditForm({
         title: ev.title || '',
@@ -600,6 +600,7 @@ export default function AdminDashboard() {
   };
 
   // Customer handlers
+
   const handleViewCustomer = async (id) => {
     try {
       const res = await api.get(`/admin/customers/${id}`);
@@ -713,6 +714,30 @@ export default function AdminDashboard() {
       loadAll();
     } catch (error) {
       setErr(error.response?.data?.message || 'Could not update profile');
+    }
+  };
+
+  // Generate one-time recovery codes (Super Admin only)
+  const handleGenerateRecoveryCodes = async () => {
+    if (
+      !window.confirm(
+        'Generate new one-time recovery codes? All previous codes will stop working.'
+      )
+    )
+      return;
+    setErr('');
+    setMsg('');
+    try {
+      const res = await api.post('/auth/super-admin/recovery-codes/regenerate');
+      setRecoveryCodes(res.data?.codes || []);
+      setRecoveryCodesMsg(
+        res.data?.message ||
+          'Recovery codes generated. Save them now — they will not be shown again.'
+      );
+    } catch (error) {
+      setErr(
+        error.response?.data?.message || 'Could not generate recovery codes'
+      );
     }
   };
 
@@ -897,6 +922,7 @@ export default function AdminDashboard() {
                   </strong>
                   <span className="stat-sub">Confirmed bookings</span>
                 </div>
+
                 <div className="admin-stat-card">
                   <span className="stat-label">Total Bookings</span>
                   <strong>{stats.bookings ?? 0}</strong>
@@ -905,21 +931,25 @@ export default function AdminDashboard() {
                     {stats.confirmedBookings ?? 0} confirmed
                   </span>
                 </div>
+
                 <div className="admin-stat-card">
                   <span className="stat-label">Customers</span>
                   <strong>{stats.users ?? 0}</strong>
                   <span className="stat-sub">Registered accounts</span>
                 </div>
+
                 <div className="admin-stat-card">
                   <span className="stat-label">Events</span>
                   <strong>{stats.events ?? 0}</strong>
                   <span className="stat-sub">{stats.artists ?? 0} artists</span>
                 </div>
+
                 <div className="admin-stat-card">
                   <span className="stat-label">Available Tickets</span>
                   <strong>{stats.availableTickets ?? 0}</strong>
                   <span className="stat-sub">Across all events</span>
                 </div>
+
                 <div className="admin-stat-card">
                   <span className="stat-label">Cancelled</span>
                   <strong>{stats.cancelledBookings ?? 0}</strong>
@@ -932,7 +962,6 @@ export default function AdminDashboard() {
                   <h3>Revenue &amp; Booking Trends</h3>
                   <TrendChart data={overview?.trend || []} />
                 </div>
-
                 <div className="admin-panel">
                   <h3>Recent Activity</h3>
                   {(overview?.recentActivity || []).length === 0 ? (
@@ -970,7 +999,9 @@ export default function AdminDashboard() {
                         <tr key={b._id}>
                           <td>{b.user?.name || '—'}</td>
                           <td>{b.event?.title || '—'}</td>
-                          <td>${Number(b.totalAmount || 0).toLocaleString()}</td>
+                          <td>
+                            ${Number(b.totalAmount || 0).toLocaleString()}
+                          </td>
                           <td>
                             <span className={`status-badge status-${b.status}`}>
                               {String(b.status || '').toUpperCase()}
@@ -997,7 +1028,9 @@ export default function AdminDashboard() {
                         <tr key={c._id}>
                           <td>{c.name}</td>
                           <td>{c.email}</td>
-                          <td>{new Date(c.createdAt).toLocaleDateString()}</td>
+                          <td>
+                            {new Date(c.createdAt).toLocaleDateString()}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1075,7 +1108,9 @@ export default function AdminDashboard() {
                             <small>{b.user?.email}</small>
                           </td>
                           <td>{b.event?.title}</td>
-                          <td>${Number(b.totalAmount || 0).toLocaleString()}</td>
+                          <td>
+                            ${Number(b.totalAmount || 0).toLocaleString()}
+                          </td>
                           <td>
                             <span className={`status-badge status-${b.status}`}>
                               {String(b.status || '').toUpperCase()}
@@ -1106,7 +1141,6 @@ export default function AdminDashboard() {
                             >
                               View
                             </button>
-
                             {b.status === 'pending' && (
                               <button
                                 className="btn"
@@ -1115,7 +1149,6 @@ export default function AdminDashboard() {
                                 Confirm
                               </button>
                             )}
-
                             {b.status === 'confirmed' && (
                               <button
                                 className="btn-outline"
@@ -1124,7 +1157,6 @@ export default function AdminDashboard() {
                                 Send Email
                               </button>
                             )}
-
                             {b.status === 'confirmed' &&
                               isSuperAdmin &&
                               b.refundStatus === 'requested' && (
@@ -1143,16 +1175,12 @@ export default function AdminDashboard() {
                                   </button>
                                 </>
                               )}
-
                             {b.status !== 'cancelled' &&
                               b.status !== 'refunded' && (
                                 <button
                                   className="btn-danger"
                                   onClick={() =>
-                                    handleBookingStatusChange(
-                                      b._id,
-                                      'cancelled'
-                                    )
+                                    handleBookingStatusChange(b._id, 'cancelled')
                                   }
                                 >
                                   Cancel
@@ -1323,7 +1351,6 @@ export default function AdminDashboard() {
                             >
                               View
                             </button>
-
                             {isSuperAdmin && (
                               <>
                                 <button
@@ -1374,7 +1401,9 @@ export default function AdminDashboard() {
                       </div>
                       <div>
                         <span className="info-label">EMAIL</span>
-                        <strong>{selectedCustomerDetails.customer?.email}</strong>
+                        <strong>
+                          {selectedCustomerDetails.customer?.email}
+                        </strong>
                       </div>
                       <div>
                         <span className="info-label">STATUS</span>
@@ -1517,7 +1546,8 @@ export default function AdminDashboard() {
                     <p style={{ fontSize: '14px', color: '#cbd5e1' }}>
                       Permanently delete{' '}
                       <strong>{deleteCustomerTarget.name}</strong> (
-                      {deleteCustomerTarget.email}) and all their bookings/orders?
+                      {deleteCustomerTarget.email}) and all their
+                      bookings/orders?
                     </p>
                     <div style={{ display: 'flex', gap: '10px' }}>
                       <button
@@ -1638,7 +1668,6 @@ export default function AdminDashboard() {
                     />
                     Featured on Home
                   </label>
-
                   <h4>Ticket Prices &amp; Quantities</h4>
                   {['standard', 'premium', 'vip', 'meet_greet'].map((tier) => (
                     <div key={tier} className="admin-ticket-row">
@@ -1670,7 +1699,6 @@ export default function AdminDashboard() {
                       />
                     </div>
                   ))}
-
                   <button className="btn" type="submit">
                     Create Event
                   </button>
@@ -1764,7 +1792,6 @@ export default function AdminDashboard() {
                     />
                     Featured on Home
                   </label>
-
                   <h4>Tickets</h4>
                   {editTickets.map((t, idx) => (
                     <div key={t._id} className="admin-ticket-row">
@@ -1902,7 +1929,6 @@ export default function AdminDashboard() {
                   Add Artist
                 </button>
               </form>
-
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -1994,7 +2020,6 @@ export default function AdminDashboard() {
                   🔄 Run Auto-Replenish Now
                 </button>
               </div>
-
               <form className="admin-form-box" onSubmit={handleAddPoolDate}>
                 <h3>Add Future Tour Date to Pool</h3>
                 <select
@@ -2061,7 +2086,6 @@ export default function AdminDashboard() {
                   Add Date to Pool
                 </button>
               </form>
-
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -2131,10 +2155,9 @@ export default function AdminDashboard() {
                           <option value="seller">seller</option>
                           <option value="admin">admin</option>
                         </select>
-
                         {u.role === 'admin' && (
                           <select
-                            value={u.adminLevel || 'super'}
+                            value={u.adminLevel || 'support'}
                             disabled={!isSuperAdmin}
                             onChange={(e) =>
                               handleAdminLevelChange(u._id, e.target.value)
@@ -2209,7 +2232,6 @@ export default function AdminDashboard() {
                     setSettings({ ...settings, announcement: e.target.value })
                   }
                 />
-
                 <label className="info-label">SUPPORT EMAIL</label>
                 <input
                   value={settings.supportEmail || ''}
@@ -2217,7 +2239,6 @@ export default function AdminDashboard() {
                     setSettings({ ...settings, supportEmail: e.target.value })
                   }
                 />
-
                 <label className="info-label">SUPPORT TELEGRAM LINK</label>
                 <input
                   value={settings.supportTelegram || ''}
@@ -2228,7 +2249,6 @@ export default function AdminDashboard() {
                     })
                   }
                 />
-
                 <label className="info-label">TERMS &amp; CONDITIONS</label>
                 <textarea
                   rows={4}
@@ -2237,7 +2257,6 @@ export default function AdminDashboard() {
                     setSettings({ ...settings, terms: e.target.value })
                   }
                 />
-
                 <label className="info-label">
                   FAQ (JSON array of {'{'}question, answer{'}'} objects)
                 </label>
@@ -2253,7 +2272,6 @@ export default function AdminDashboard() {
                     }
                   }}
                 />
-
                 <label className="info-label">
                   EMAIL CONFIRMATION SUBJECT
                 </label>
@@ -2267,7 +2285,6 @@ export default function AdminDashboard() {
                   }
                   placeholder="Your TicketNova Booking Confirmation"
                 />
-
                 <label className="info-label">
                   EMAIL CONFIRMATION BODY (placeholders: {'{{name}}'},{' '}
                   {'{{bookingId}}'}, {'{{event}}'}, {'{{date}}'},{' '}
@@ -2281,13 +2298,11 @@ export default function AdminDashboard() {
                     setSettings({ ...settings, emailBody: e.target.value })
                   }
                 />
-
                 {!isSuperAdmin && (
                   <p className="muted-text">
                     Only a Super Admin can update these settings.
                   </p>
                 )}
-
                 <button
                   className="btn"
                   type="submit"
@@ -2383,6 +2398,51 @@ export default function AdminDashboard() {
                   Save Profile
                 </button>
               </form>
+
+              {isSuperAdmin && (
+                <div className="admin-form-box">
+                  <h3>Super Admin Recovery Codes</h3>
+                  <p className="muted-text">
+                    Generate 8 one-time recovery codes. Each code can be used
+                    once to restore Super Admin access if your account is
+                    accidentally changed to Support Staff. Codes are shown only
+                    once — store them somewhere safe.
+                  </p>
+
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={handleGenerateRecoveryCodes}
+                  >
+                    Generate Recovery Codes
+                  </button>
+
+                  {recoveryCodes.length > 0 && (
+                    <div>
+                      <p className="admin-success-box">{recoveryCodesMsg}</p>
+                      <div className="recovery-codes-grid">
+                        {recoveryCodes.map((c, i) => (
+                          <code key={i} className="recovery-code-chip">
+                            {c}
+                          </code>
+                        ))}
+                      </div>
+                      <button
+                        className="btn-outline"
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(
+                            recoveryCodes.join('\n')
+                          );
+                          setMsg('Recovery codes copied to clipboard');
+                        }}
+                      >
+                        Copy All Codes
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </main>

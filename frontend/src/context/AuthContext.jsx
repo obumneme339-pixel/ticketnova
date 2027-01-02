@@ -39,6 +39,20 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
+  // Re-read the current user from the backend (fresh role / adminLevel)
+  const refreshUser = async () => {
+    try {
+      const res = await api.get('/auth/me');
+      const stored = JSON.parse(localStorage.getItem('tn_user') || '{}');
+      const merged = { ...stored, ...res.data };
+      localStorage.setItem('tn_user', JSON.stringify(merged));
+      setUser(merged);
+      return merged;
+    } catch {
+      return null;
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('tn_token');
     localStorage.removeItem('tn_user');
@@ -46,7 +60,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, login, register, refreshUser, logout }}>
       {children}
     </AuthContext.Provider>
   );
