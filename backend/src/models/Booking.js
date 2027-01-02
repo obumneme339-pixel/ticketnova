@@ -1,5 +1,18 @@
 const mongoose = require('mongoose');
 
+const issuedTicketSchema = new mongoose.Schema({
+  code: { type: String, required: true },
+  tier: { type: String, required: true },
+  price: { type: Number, required: true },
+  checkedIn: { type: Boolean, default: false },
+  checkedInAt: { type: Date, default: null },
+  checkedInBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+  },
+});
+
 const bookingSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -13,6 +26,7 @@ const bookingSchema = new mongoose.Schema(
         quantity: Number,
       },
     ],
+    issuedTickets: [issuedTicketSchema],
     totalAmount: { type: Number, required: true },
     status: {
       type: String,
@@ -32,9 +46,15 @@ const bookingSchema = new mongoose.Schema(
     refundAmount: { type: Number, default: 0 },
     refundRequestedAt: { type: Date, default: null },
     refundProcessedAt: { type: Date, default: null },
-    refundProcessedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    refundProcessedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   { timestamps: true }
 );
+
+bookingSchema.index({ 'issuedTickets.code': 1 });
 
 module.exports = mongoose.model('Booking', bookingSchema);

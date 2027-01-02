@@ -178,7 +178,28 @@ router.put('/bookings/:id/confirm', async (req, res) => {
 
     booking.status = 'confirmed';
     booking.paymentVerified = true;
-    await booking.save();
+
+    // Generate issued tickets with unique codes (for QR / check-in)
+    if (!booking.issuedTickets || booking.issuedTickets.length === 0) {
+     const crypto = require('crypto');
+     const issued = [];
+     for (const item of booking.items || []) {
+      const qty = Number(item.quantity) || 0;
+      for (let i = 0; i < qty; i++) {
+       issued.push({
+        code: 'TN-' + crypto.randomBytes(6).toString('hex').toUpperCase(),
+        tier: item.tier,
+        price: item.price,
+        checkedIn: false,
+        checkedInAt: null,
+        checkedInBy: null,
+      });
+    }
+  }
+  booking.issuedTickets = issued;
+}
+
+await booking.save();
 
     await Order.findOneAndUpdate({ booking: booking._id }, { status: 'paid' });
     await logAdmin(req, 'BOOKING_CONFIRM', booking._id.toString());

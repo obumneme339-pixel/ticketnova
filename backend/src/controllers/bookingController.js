@@ -1,21 +1,62 @@
+const crypto = require('crypto');
 const Booking = require('../models/Booking');
 const Event = require('../models/Event');
 const Ticket = require('../models/Ticket');
 const Order = require('../models/Order');
 const User = require('../models/User');
 const AdminLog = require('../models/AdminLog');
-const { notifyNewBooking, sendTelegramMessage } = require('../services/telegramService');
+const {
+  notifyNewBooking,
+  sendTelegramMessage,
+} = require('../services/telegramService');
 
 function escapeHtml(text = '') {
-  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
+function generateTicketCode() {
+  return 'TN-' + crypto.randomBytes(6).toString('hex').toUpperCase();
+}
+
+// Ensures issuedTickets exist for a confirmed booking (lazy backfill for old bookings)
+async function ensureIssuedTickets(booking) {
+  if (booking.status !== 'confirmed') return booking.issuedTickets || [];
+  if (booking.issuedTickets && booking.issuedTickets.length > 0) {
+    return booking.issuedTickets;
+  }
+
+  const issued = [];
+  for (const item of booking.items || []) {
+    const qty = Number(item.quantity) || 0;
+    for (let i = 0; i < qty; i++) {
+      issued.push({
+        code: generateTicketCode(),
+        tier: item.tier,
+        price: item.price,
+        checkedIn: false,
+        checkedInAt: null,
+        checkedInBy: null,
+      });
+    }
+  }
+
+  booking.issuedTickets = issued;
+  await booking.save();
+  return issued;
+}
+
+// ================= CREATE BOOKING =================
 const createBooking = async (req, res) => {
   try {
     const { eventId, items, contactEmail } = req.body;
 
     if (!eventId || !Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ message: 'Event and ticket items are required' });
+      return res
+        .status(400)
+        .json({ message: 'Event and ticket items are required' });
     }
 
     const event = await Event.findById(eventId).populate('artist');
@@ -34,11 +75,15 @@ const createBooking = async (req, res) => {
       if (!ticket) return res.status(404).json({ message: 'Ticket tier not found' });
 
       if (ticket.event.toString() !== event._id.toString()) {
-        return res.status(400).json({ message: 'Ticket does not belong to this event' });
+        return res
+          .status(400)
+          .json({ message: 'Ticket does not belong to this event' });
       }
 
       if (ticket.tier === 'meet_greet' && !ticket.isAuthorized) {
-        return res.status(400).json({ message: 'Meet-and-greet is not authorized for this event' });
+        return res
+          .status(400)
+          .json({ message: 'Meet-and-greet is not authorized for this event' });
       }
 
       const available = ticket.quantity - ticket.sold;
@@ -94,10 +139,14 @@ const createBooking = async (req, res) => {
   }
 };
 
+// ================= MY BOOKINGS =================
 const getMyBookings = async (req, res) => {
   try {
     const bookings = await Booking.find({ user: req.user._id })
-      .populate('event')
+      .populate({
+        path: 'event',
+        populate: [{ path: 'artist' }, { path: 'category' }],
+      })
       .populate('items.ticket')
       .sort({ createdAt: -1 });
 
@@ -119,6 +168,7 @@ const getAllBookings = async (req, res) => {
   }
 };
 
+// ================= GET SINGLE BOOKING (customer & admin) =================
 const getBookingById = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id)
@@ -126,14 +176,21 @@ const getBookingById = async (req, res) => {
         path: 'event',
         populate: [{ path: 'artist' }, { path: 'category' }],
       })
-      .populate('items.ticket');
+      .populate('items.ticket')
+      .populate('user', 'name email');
 
     if (!booking) return res.status(404).json({ message: 'Booking not found' });
 
-    const isOwner = booking.user.toString() === req.user._id.toString();
+    const isOwner =
+      booking.user && booking.user._id.toString() === req.user._id.toString();
     const isAdmin = req.user.role === 'admin';
     if (!isOwner && !isAdmin) {
       return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    // Lazy backfill: if confirmed but no issuedTickets yet, generate them
+    if (booking.status === 'confirmed') {
+      await ensureIssuedTickets(booking);
     }
 
     res.json({ booking });
@@ -142,34 +199,103 @@ const getBookingById = async (req, res) => {
   }
 };
 
+// ================= VERIFY (accepts booking ID OR ticket code) =================
 const verifyBookingPublic = async (req, res) => {
   try {
-    const booking = await Booking.findById(req.params.id).populate({
-      path: 'event',
-      populate: [{ path: 'artist' }],
-    });
+    const token = req.params.id;
+    if (!token) {
+      return res.json({ valid: false, status: 'invalid' });
+    }
+
+    // Determine if token is a ticket code or booking ID
+    let booking;
+    let specificTicket = null;
+
+    if (token.startsWith('TN-')) {
+      booking = await Booking.findOne({ 'issuedTickets.code': token })
+        .populate({
+          path: 'event',
+          populate: [{ path: 'artist' }, { path: 'category' }],
+        })
+        .populate('user', 'name');
+
+      if (booking) {
+        specificTicket = booking.issuedTickets.find((t) => t.code === token);
+        // Ensure other issued tickets exist (for old bookings)
+        if (booking.status === 'confirmed' && !booking.issuedTickets.length) {
+          await ensureIssuedTickets(booking);
+          specificTicket = booking.issuedTickets.find((t) => t.code === token);
+        }
+      }
+    } else {
+      // Assume booking ID
+      try {
+        booking = await Booking.findById(token)
+          .populate({
+            path: 'event',
+            populate: [{ path: 'artist' }, { path: 'category' }],
+          })
+          .populate('user', 'name');
+      } catch {
+        booking = null;
+      }
+    }
 
     if (!booking) {
       return res.json({ valid: false, status: 'not_found' });
     }
 
-    const valid = booking.status === 'confirmed';
+    // Determine validity from booking status
+    let statusMessage = 'invalid';
+    let valid = false;
+
+    if (booking.status === 'confirmed' && booking.paymentVerified) {
+      valid = true;
+      statusMessage = 'valid';
+    } else if (booking.status === 'pending') {
+      statusMessage = 'pending';
+    } else if (booking.status === 'cancelled') {
+      statusMessage = 'cancelled';
+    } else if (booking.status === 'refunded') {
+      statusMessage = 'refunded';
+    }
 
     res.json({
       valid,
-      status: booking.status,
+      status: statusMessage,
       bookingId: booking._id,
+      ticket: specificTicket
+        ? {
+            code: specificTicket.code,
+            tier: specificTicket.tier,
+            price: specificTicket.price,
+            checkedIn: specificTicket.checkedIn || false,
+            checkedInAt: specificTicket.checkedInAt || null,
+          }
+        : null,
+      customer: {
+        name: booking.user?.name || 'Guest',
+      },
       event: booking.event
         ? {
             title: booking.event.title,
-            artist: booking.event.artist?.name || '',
             date: booking.event.date,
-            venue: {
-              name: booking.event.venue?.name || '',
-              city: booking.event.venue?.city || '',
-            },
+            venue: booking.event.venue,
+            artist: booking.event.artist
+              ? { name: booking.event.artist.name }
+              : null,
+            category: booking.event.category
+              ? { name: booking.event.category.name }
+              : null,
           }
         : null,
+      totals: {
+        totalAmount: booking.totalAmount,
+        ticketCount: booking.items?.reduce(
+          (s, it) => s + (Number(it.quantity) || 0),
+          0
+        ),
+      },
     });
   } catch (err) {
     if (err.name === 'CastError') {
@@ -179,6 +305,59 @@ const verifyBookingPublic = async (req, res) => {
   }
 };
 
+// ================= CHECK-IN (admin only) =================
+const markTicketCheckedIn = async (req, res) => {
+  try {
+    const { code } = req.params;
+    if (!code) return res.status(400).json({ message: 'Ticket code required' });
+
+    const booking = await Booking.findOne({ 'issuedTickets.code': code });
+    if (!booking) return res.status(404).json({ message: 'Ticket not found' });
+
+    if (booking.status !== 'confirmed' || !booking.paymentVerified) {
+      return res.status(400).json({
+        message: 'Ticket cannot be checked in — booking is not confirmed',
+      });
+    }
+
+    const ticket = booking.issuedTickets.find((t) => t.code === code);
+    if (!ticket) return res.status(404).json({ message: 'Ticket not found' });
+
+    if (ticket.checkedIn) {
+      return res.status(400).json({
+        message: 'Ticket has already been checked in',
+        alreadyCheckedIn: true,
+        checkedInAt: ticket.checkedInAt,
+      });
+    }
+
+    ticket.checkedIn = true;
+    ticket.checkedInAt = new Date();
+    ticket.checkedInBy = req.user._id;
+    await booking.save();
+
+    try {
+      await AdminLog.create({
+        admin: req.user._id,
+        adminName: req.user.name || 'Admin',
+        action: 'TICKET_CHECKIN',
+        details: `${code} — booking ${booking._id}`,
+      });
+    } catch {
+      // ignore log errors
+    }
+
+    res.json({
+      message: 'Ticket checked in successfully',
+      code: ticket.code,
+      checkedInAt: ticket.checkedInAt,
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// ================= CANCEL =================
 const cancelBooking = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id)
@@ -187,13 +366,16 @@ const cancelBooking = async (req, res) => {
 
     if (!booking) return res.status(404).json({ message: 'Booking not found' });
 
-    const isOwner = booking.user?._id?.toString() === req.user._id.toString();
+    const isOwner =
+      booking.user && booking.user._id.toString() === req.user._id.toString();
     const isAdmin = req.user.role === 'admin';
 
     if (!isOwner && !isAdmin) return res.status(403).json({ message: 'Not authorized' });
 
     if (booking.status !== 'pending') {
-      return res.status(400).json({ message: 'Only pending bookings can be cancelled' });
+      return res
+        .status(400)
+        .json({ message: 'Only pending bookings can be cancelled' });
     }
 
     booking.status = 'cancelled';
@@ -221,6 +403,7 @@ const cancelBooking = async (req, res) => {
   }
 };
 
+// ================= REFUND REQUEST (customer) =================
 const requestRefund = async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -231,13 +414,15 @@ const requestRefund = async (req, res) => {
     }
 
     if (booking.status !== 'confirmed') {
-      return res.status(400).json({
-        message: 'Only confirmed bookings can request a refund',
-      });
+      return res
+        .status(400)
+        .json({ message: 'Only confirmed bookings can request a refund' });
     }
 
     if (['requested', 'approved'].includes(booking.refundStatus || '')) {
-      return res.status(400).json({ message: 'A refund request is already in progress' });
+      return res
+        .status(400)
+        .json({ message: 'A refund request is already in progress' });
     }
 
     booking.refundStatus = 'requested';
@@ -267,6 +452,9 @@ module.exports = {
   getAllBookings,
   getBookingById,
   verifyBookingPublic,
+  markTicketCheckedIn,
   cancelBooking,
   requestRefund,
+  generateTicketCode,
+  ensureIssuedTickets,
 };
